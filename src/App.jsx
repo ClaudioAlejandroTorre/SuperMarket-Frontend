@@ -330,6 +330,63 @@ button { -webkit-tap-highlight-color: transparent; }
   .sm-cart-clear { padding: 12px 10px; }
 }
 
+.sm-cart-view {
+  background: none; border: 0; padding: 0; text-align: left; color: inherit;
+  cursor: pointer; display: flex; flex-direction: column; min-width: 0; flex: 1;
+}
+.sm-cart-view:hover .sm-cart-count { color: #fff; }
+
+/* ---------- Detalle del carrito ---------- */
+.sm-sheet-overlay {
+  position: fixed; inset: 0; z-index: 1000;
+  background: rgba(9,30,19,.55);
+  display: flex; align-items: flex-end; justify-content: center;
+  animation: sm-fundido .2s ease both;
+}
+@keyframes sm-fundido { from { opacity: 0; } to { opacity: 1; } }
+.sm-sheet {
+  width: 100%; max-width: 560px; max-height: 88vh;
+  background: var(--blanco); border-radius: 22px 22px 0 0;
+  display: flex; flex-direction: column;
+  padding-bottom: env(safe-area-inset-bottom);
+  animation: sm-hoja .28s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes sm-hoja { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (min-width: 720px) {
+  .sm-sheet-overlay { align-items: center; }
+  .sm-sheet { border-radius: 22px; max-height: 80vh; }
+}
+.sm-sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px 10px; }
+.sm-sheet-title { font-family: var(--display); font-weight: 800; font-size: 26px; letter-spacing: -0.02em; margin: 0; color: var(--hoja-oscuro); }
+.sm-sheet-close {
+  width: 38px; height: 38px; border: 0; border-radius: 50%; cursor: pointer;
+  background: var(--papel); color: var(--tinta); font-size: 16px;
+}
+.sm-sheet-close:hover { background: var(--hoja-claro); }
+.sm-sheet-list { list-style: none; margin: 0; padding: 0 20px; overflow-y: auto; flex: 1; }
+.sm-line {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 0; border-bottom: 1px solid var(--linea);
+}
+.sm-line:last-child { border-bottom: 0; }
+.sm-line-info { min-width: 0; }
+.sm-line-name { font-family: var(--display); font-weight: 700; font-size: 17px; line-height: 1.2; }
+.sm-line-meta { color: var(--apagado); font-size: 13px; margin-top: 2px; }
+.sm-line-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
+.sm-line-sub { font-family: var(--display); font-weight: 800; font-size: 16px; }
+.sm-qty--chico .sm-qty-btn { width: 32px; height: 32px; font-size: 18px; }
+.sm-qty-num { min-width: 30px; text-align: center; font-weight: 800; font-size: 15px; }
+.sm-sheet-foot { padding: 14px 20px 18px; border-top: 1px solid var(--linea); background: var(--papel); border-radius: 0 0 22px 22px; }
+.sm-sheet-total { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; font-weight: 600; color: var(--apagado); }
+.sm-sheet-total strong { font-family: var(--display); font-weight: 800; font-size: 28px; color: var(--tinta); }
+.sm-sheet-btns { display: flex; gap: 8px; }
+.sm-sheet-btns .sm-cart-order { flex: 1; padding: 14px 18px; }
+.sm-sheet-clear {
+  background: #fff; color: var(--tomate-oscuro); border: 1.5px solid var(--tomate);
+  border-radius: 12px; padding: 12px 16px; font-weight: 700; font-size: 14px; cursor: pointer;
+}
+.sm-sheet-clear:hover { background: var(--tomate); color: #fff; }
+
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
@@ -341,7 +398,7 @@ export default class App extends React.Component {
     this.state = {
       latitud: null, longitud: null, value: "", otrabusqueda: false,
       acceptedTerms: true, showTermsModal: false, mostrarOpi: false,
-      trabajadorId: null, carrito: {},
+      trabajadorId: null, carrito: {}, mostrarCarrito: false,
     };
   }
 
@@ -382,11 +439,14 @@ export default class App extends React.Component {
       } else {
         delete nuevoCarrito[key];
       }
+      if (Object.keys(nuevoCarrito).length === 0) {
+        return { carrito: nuevoCarrito, mostrarCarrito: false };
+      }
       return { carrito: nuevoCarrito };
     });
   };
 
-  vaciarCarrito = () => this.setState({ carrito: {} });
+  vaciarCarrito = () => this.setState({ carrito: {}, mostrarCarrito: false });
 
   obtenerResumenCarrito = () => {
     const items = Object.values(this.state.carrito);
@@ -412,85 +472,158 @@ export default class App extends React.Component {
 
   guardarUbicacion = (lat, lon) => this.setState({ latitud: lat, longitud: lon });
 
+  pedirPorWhatsapp = () => {
+    try {
+      const { items, total } = this.obtenerResumenCarrito();
+      const primerProducto = items[0];
+
+      let tel = String(
+        primerProducto?.whatsapp || primerProducto?.wsapp || ""
+      ).replace(/[^0-9]/g, "");
+
+      if (!tel) {
+        alert("No se encontró teléfono del comercio.");
+        return;
+      }
+
+      // Formato internacional argentino
+      if (tel.length === 10) {
+        tel = "549" + tel;
+      } else if (tel.startsWith("0")) {
+        tel = "549" + tel.slice(1);
+      }
+
+      const lineas = items
+        .map(
+          (p) =>
+            "• " + p.cantidad + " x " + p.nombre +
+            " - $ " +
+            (p.precio * p.cantidad).toLocaleString("es-AR")
+        )
+        .join("\n");
+
+      const texto =
+        "Hola! Quisiera realizar el siguiente pedido:\n\n" +
+        lineas + "\n\n" +
+        "*Total: $ " + total.toLocaleString("es-AR") + "*\n\n" +
+        "Se te informará por WhatsApp cuando podes retirar tu pedido. " +
+        "Respondé ahora la Forma de Pago y tu número de DNI. Gracias";
+
+      // Registrar contacto
+      this.registrarTrackingPedido(
+        tel,
+        String(primerProducto?.token || "")
+      );
+
+      // Abrir WhatsApp
+      const urlWa =
+        `https://wa.me/${tel}?text=${encodeURIComponent(texto)}`;
+
+      window.open(urlWa, "_blank");
+    } catch (err) {
+      alert("Error al abrir WhatsApp: " + err.message);
+    }
+  };
+
+  renderDetalleCarrito = () => {
+    const { cantidad, total, items } = this.obtenerResumenCarrito();
+    if (!this.state.mostrarCarrito || cantidad === 0) return null;
+    const cerrar = () => this.setState({ mostrarCarrito: false });
+
+    return (
+      <div className="sm-sheet-overlay" onClick={cerrar}>
+        <div
+          className="sm-sheet"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Tu carrito"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="sm-sheet-head">
+            <h2 className="sm-sheet-title">Tu carrito</h2>
+            <button className="sm-sheet-close" onClick={cerrar} aria-label="Cerrar">✕</button>
+          </div>
+
+          <ul className="sm-sheet-list">
+            {items.map((p) => (
+              <li key={p.keyGlobal} className="sm-line">
+                <div className="sm-line-info">
+                  <div className="sm-line-name">{p.nombre}</div>
+                  <div className="sm-line-meta">
+                    {p.servicio} · $ {p.precio.toLocaleString("es-AR")} c/u
+                  </div>
+                </div>
+                <div className="sm-line-side">
+                  <div className="sm-qty sm-qty--chico">
+                    <button
+                      className="sm-qty-btn sm-qty-btn--menos"
+                      aria-label="Quitar una unidad"
+                      onClick={() => this.quitarUnidadCarrito(p)}
+                    >
+                      −
+                    </button>
+                    <span className="sm-qty-num">{p.cantidad}</span>
+                    <button
+                      className="sm-qty-btn sm-qty-btn--mas"
+                      aria-label="Agregar una unidad"
+                      onClick={() => this.agregarUnidadCarrito(p)}
+                    >
+                      +
+                    </button>
+                  </div>
+                  <div className="sm-line-sub">
+                    $ {(p.precio * p.cantidad).toLocaleString("es-AR")}
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <div className="sm-sheet-foot">
+            <div className="sm-sheet-total">
+              <span>Total</span>
+              <strong>$ {total.toLocaleString("es-AR")}</strong>
+            </div>
+            <div className="sm-sheet-btns">
+              <button className="sm-cart-order" onClick={this.pedirPorWhatsapp}>
+                💬 Pedir por WhatsApp
+              </button>
+              <button className="sm-sheet-clear" onClick={this.vaciarCarrito}>
+                Vaciar
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   renderTotalizadorGlobal = () => {
     const { cantidad, total } = this.obtenerResumenCarrito();
     if (cantidad === 0) return null;
 
     return (
-      <div className="sm-cart">
-        <div>
-          <div className="sm-cart-count">
-            🛒 {cantidad} {cantidad === 1 ? "artículo" : "artículos"}
-          </div>
-          <div className="sm-cart-total">
-            $ {total.toLocaleString("es-AR")}
-          </div>
-        </div>
-
-        <div className="sm-cart-btns">
+      <>
+        <div className="sm-cart">
           <button
-            className="sm-cart-order"
-            onClick={() => {
-              try {
-                const { items, total } = this.obtenerResumenCarrito();
-                const primerProducto = items[0];
-
-                let tel = String(
-                  primerProducto?.whatsapp || primerProducto?.wsapp || ""
-                ).replace(/[^0-9]/g, "");
-
-                if (!tel) {
-                  alert("No se encontró teléfono del comercio.");
-                  return;
-                }
-
-                // Formato internacional argentino
-                if (tel.length === 10) {
-                  tel = "549" + tel;
-                } else if (tel.startsWith("0")) {
-                  tel = "549" + tel.slice(1);
-                }
-
-                const lineas = items
-                  .map(
-                    (p) =>
-                      "• " + p.cantidad + " x " + p.nombre +
-                      " - $ " +
-                      (p.precio * p.cantidad).toLocaleString("es-AR")
-                  )
-                  .join("\n");
-
-                const texto =
-                  "Hola! Quisiera realizar el siguiente pedido:\n\n" +
-                  lineas + "\n\n" +
-                  "*Total: $ " + total.toLocaleString("es-AR") + "*\n\n" +
-                  "Se te informará por WhatsApp cuando podes retirar tu pedido. " +
-                  "Respondé ahora la Forma de Pago y tu número de DNI. Gracias";
-
-                // Registrar contacto
-                this.registrarTrackingPedido(
-                  tel,
-                  String(primerProducto?.token || "")
-                );
-
-                // Abrir WhatsApp
-                const urlWa =
-                  `https://wa.me/${tel}?text=${encodeURIComponent(texto)}`;
-
-                window.open(urlWa, "_blank");
-              } catch (err) {
-                alert("Error al abrir WhatsApp: " + err.message);
-              }
-            }}
+            className="sm-cart-view"
+            onClick={() => this.setState({ mostrarCarrito: true })}
+            aria-label="Ver carrito"
           >
-            💬 Pedir
+            <span className="sm-cart-count">
+              🛒 {cantidad} {cantidad === 1 ? "artículo" : "artículos"} · Ver carrito ▴
+            </span>
+            <span className="sm-cart-total">$ {total.toLocaleString("es-AR")}</span>
           </button>
 
-          <button className="sm-cart-clear" onClick={this.vaciarCarrito}>
-            Vaciar
-          </button>
+          <div className="sm-cart-btns">
+            <button className="sm-cart-order" onClick={this.pedirPorWhatsapp}>
+              💬 Pedir
+            </button>
+          </div>
         </div>
-      </div>
+        {this.renderDetalleCarrito()}
+      </>
     );
   };
 
