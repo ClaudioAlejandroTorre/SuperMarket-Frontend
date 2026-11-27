@@ -31,20 +31,18 @@ export default function Opi({ trabajadorId, onVolver }) {
       });
 
       if (res.ok) {
-        alert("Opinión registrada");
-
         const nuevas = await fetch(`${API_URL}/opiniones_por_trabajador/${trabajadorId}`)
           .then((r) => r.json())
           .catch((err) => {
             console.error("Error al actualizar opiniones:", err);
-            alert("No se pudieron refrescar las opiniones.");
           });
 
         setOpiniones(Array.isArray(nuevas) ? nuevas.reverse() : []);
         setComentario("");
         setCalificacion("");
         setMostrarFormulario(false);
-      } else {
+      }
+ else {
         const err = await res.text();
         alert("Error al registrar la opinión: " + err);
       }
