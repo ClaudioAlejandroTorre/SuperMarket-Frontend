@@ -3,7 +3,7 @@ import Appi from "./Appi";
 import SelectorOficios from "./SelectorOficios";
 import { API_URL } from "./config";
 import laburantesImg from "./assets/Laburantes.png";
-import Opi from './Opi';
+import Opi from './Opi'; // Ajusta la ruta si está en otra carpeta, ej: './components/Opi'
 
 
 export default class App extends React.Component {
@@ -11,7 +11,7 @@ export default class App extends React.Component {
     super(props);
     this.state = {
       latitud: null, longitud: null, value: "", otrabusqueda: false,
-      acceptedTerms: true, mostrarOpi: false,
+      acceptedTerms: true, showTermsModal: false, mostrarOpi: false,
       trabajadorId: null, carrito: {},
     };
   }
@@ -80,9 +80,8 @@ export default class App extends React.Component {
       });
     } catch (e) { console.log("Error tracking:", e); }
   };
-
   guardarUbicacion = (lat, lon) => this.setState({ latitud: lat, longitud: lon });
-
+  
   renderTotalizadorGlobal = () => {
     const { cantidad, total } = this.obtenerResumenCarrito();
     if (cantidad === 0) return null;
@@ -103,11 +102,18 @@ export default class App extends React.Component {
               try {
                 const { items, total } = this.obtenerResumenCarrito();
                 const primerProducto = items.length > 0 ? items[0] : null;
-                const tel = String(primerProducto?.whatsapp || primerProducto?.wsapp || "").replace(/[^0-9]/g, "");
+                let tel = String(primerProducto?.whatsapp || primerProducto?.wsapp || "").replace(/[^0-9]/g, "");
 
                 if (!tel) {
-                  alert("No se encontró teléfono. Datos del producto: " + JSON.stringify(primerProducto));
+                  alert("No se encontró teléfono del comercio.");
                   return;
+                }
+
+                // Asegura formato internacional Argentina (549...) si el número vino sin 54
+                if (tel.length === 10) {
+                  tel = "549" + tel;
+                } else if (tel.startsWith("0")) {
+                  tel = "549" + tel.slice(1);
                 }
 
                 const lineas = items
@@ -121,7 +127,15 @@ export default class App extends React.Component {
                   "Se te informará por WhatsApp cuando podes retirar tu pedido. Respondé ahora la Forma de Pago y tu número de DNI. Gracias";
 
                 this.registrarTrackingPedido(tel, String(primerProducto?.token || ""));
-                window.open("https://wa.me" + tel + "?text=" + encodeURIComponent(texto), "_blank");
+
+                const urlWa = `https://whatsapp.com{tel}&text=${encodeURIComponent(texto)}`;
+                const esMovil = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+                if (esMovil) {
+                  window.location.href = urlWa;
+                } else {
+                  window.open(urlWa, "_blank");
+                }
               } catch (err) {
                 alert("Error al abrir WhatsApp: " + err.message);
               }
@@ -129,6 +143,8 @@ export default class App extends React.Component {
           >
             💬 Pedir
           </button>
+
+
 
           <button style={styles.vaciarButton} onClick={this.vaciarCarrito}>
             Vaciar
@@ -138,16 +154,20 @@ export default class App extends React.Component {
     );
   };
 
+
+
   render() {
-    if (this.state.mostrarOpi) {
-      return (
-        <div style={{ padding: "20px", textAlign: "center" }}>
-          <button onClick={() => this.setState({ mostrarOpi: false })}>⬅ Volver</button>
-          <p>Opiniones sobre el producto: {this.state.trabajadorId}</p>
-          <Opi trabajadorId={this.state.trabajadorId} />
-        </div>
-      );
-    }
+if (this.state.mostrarOpi) {
+    return (
+      <div style={{ padding: "20px", textAlign: "center" }}>
+        <button onClick={() => this.setState({ mostrarOpi: false })}>⬅ Volver</button>
+        <p>Opiniones sobre el producto: {this.state.trabajadorId}</p>
+
+        {/* Aquí renderizas el componente pasando el ID */}
+        <Opi trabajadorId={this.state.trabajadorId} />
+      </div>
+    );
+  }
 
     if (this.state.value) {
       return (
@@ -180,12 +200,13 @@ export default class App extends React.Component {
 
         <div style={{ textAlign: "center", marginTop: "24px" }}>
           <img src={laburantesImg} alt="SuperMarket" style={{ width: "160px", height: "240px", borderRadius: "10px", objectFit: "cover" }} />
-          <p style={{ color: "blue", fontSize: "13px", marginTop: "12px" }}>Consultas por e-mail:<br />soporte.market54@gmail.com</p>
+          <p style={{ color: "blue", fontSize: "13px", marginTop: "12px" }}>Consultas por e-mail:<br />soporte.supermarket@gmail.com</p>
         </div>
 
         {this.renderTotalizadorGlobal()}
       </div>
     );
+
   }
 }
 
