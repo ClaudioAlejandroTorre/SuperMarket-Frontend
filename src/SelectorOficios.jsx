@@ -1,6 +1,8 @@
 import React from "react";
 import { API_URL } from "./config";
 
+// Los estilos están en la hoja global que inyecta App.jsx (clases "sm-...").
+
 let ubicacionYaVerificada = false;
 
 export default class SelectorOficios extends React.Component {
@@ -122,11 +124,11 @@ export default class SelectorOficios extends React.Component {
 
     if (permiso === false) {
       return (
-        <div style={styles.bloqueoContainer}>
-          <p style={styles.bloqueoTexto}>
+        <div className="sm-block">
+          <p>
             No se puede usar la web sin activar el permiso de ubicación en el navegador.
           </p>
-          <button style={styles.btnReintentar} onClick={this.obtenerLocalidadDesdeNavegador}>
+          <button className="sm-btn" onClick={this.obtenerLocalidadDesdeNavegador}>
             Reintentar permiso de ubicación
           </button>
         </div>
@@ -135,45 +137,49 @@ export default class SelectorOficios extends React.Component {
 
     if (permiso === null) {
       return (
-        <div style={styles.container}>
-          <p>Verificando ubicación...</p>
+        <div className="sm-block">
+          <div className="sm-spinner" />
+          <p className="sm-status--muted" style={{ margin: 0 }}>Verificando ubicación...</p>
         </div>
       );
     }
 
     return (
-      <div style={{ padding: "10px", maxWidth: "500px", margin: "0 auto" }}>
-        <h3 style={styles.titulo}>📌 Elegí el Producto que buscás</h3>
+      <div>
+        <h3 className="sm-sel-title">📌 Elegí el Producto que buscás</h3>
 
-        <input
-          type="text"
-          style={styles.inputFiltro}
-          placeholder="Tecleá su primer letra"
-          value={filtro}
-          onChange={this.handleFiltro}
-        />
+        <div className="sm-input-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            type="text"
+            className="sm-input"
+            placeholder="Tecleá su primer letra"
+            value={filtro}
+            onChange={this.handleFiltro}
+          />
+        </div>
 
-        {cargando && <p style={{ textAlign: "center", color: "#057a09" }}>Buscando...</p>}
+        {cargando && <p className="sm-status">Buscando...</p>}
 
         {!cargando && filtro.trim() !== "" && oficiosFiltrados.length === 0 && (
-          <p style={{ textAlign: "center", marginTop: "10px", color: "gray" }}>
+          <p className="sm-status sm-status--muted">
             (No hay oficios que comiencen con "{filtro.trim().toUpperCase()}")
           </p>
         )}
 
-        <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+        <div className="sm-options">
           {oficiosFiltrados.map((item, index) => (
             <button
               key={`${item}-${index}`}
-              style={{
-                ...styles.opcion,
-                ...(value === item ? styles.opcionSeleccionada : {}),
-                ...(!habilitado ? styles.opcionDesactivada : {}),
-              }}
+              className={`sm-option${value === item ? " sm-option--sel" : ""}`}
               onClick={() => habilitado && setValue(item)}
               disabled={!habilitado}
             >
               {item}
+              <span aria-hidden="true">›</span>
             </button>
           ))}
         </div>
@@ -181,34 +187,3 @@ export default class SelectorOficios extends React.Component {
     );
   }
 }
-
-const styles = {
-  container: { textAlign: "center", padding: "20px" },
-  bloqueoContainer: { textAlign: "center", padding: "20px" },
-  bloqueoTexto: { fontSize: "18px", marginBottom: "20px" },
-  btnReintentar: { padding: "10px 16px", cursor: "pointer", fontSize: "16px" },
-  titulo: { fontWeight: "bold", marginBottom: "10px", fontSize: "20px", color: "#057a09" },
-  inputFiltro: {
-    width: "100%",
-    boxSizing: "border-box",
-    backgroundColor: "#f2f2f2",
-    borderRadius: "8px",
-    padding: "12px",
-    marginBottom: "12px",
-    border: "1px solid #ccc",
-    color: "red",
-    fontSize: "16px",
-  },
-  opcion: {
-    backgroundColor: "#0d480f",
-    color: "white",
-    padding: "12px",
-    borderRadius: "10px",
-    border: "none",
-    fontSize: "18px",
-    cursor: "pointer",
-    boxShadow: "0 2px 4px rgba(0,0,0,0.2)",
-  },
-  opcionSeleccionada: { textDecoration: "underline" },
-  opcionDesactivada: { opacity: 0.5, cursor: "not-allowed" },
-};
