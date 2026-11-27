@@ -111,15 +111,6 @@ export default function Opi({ trabajadorId, onVolver }) {
               </div>
             ))
         )}
-        {/* AGREGAR ESTE BLOQUE DEBAJO */}
-        {onVolver && (
-          <div style={{ textAlign: "center", marginTop: "15px" }}>
-            <button style={styles.buttonVolver} onClick={onVolver}>
-              <span style={styles.iconContainer}>⬅</span>
-              <span>Volver</span>
-            </button>
-          </div>
-        )}
       </div>
     </div>
   );
