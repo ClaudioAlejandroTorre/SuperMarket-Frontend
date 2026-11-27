@@ -11,7 +11,7 @@ export default class App extends React.Component {
     super(props);
     this.state = {
       latitud: null, longitud: null, value: "", otrabusqueda: false,
-      acceptedTerms: false, showTermsModal: false, mostrarOpi: false,
+      acceptedTerms: true, showTermsModal: false, mostrarOpi: false,
       trabajadorId: null, carrito: {},
     };
   }
@@ -177,61 +177,31 @@ if (this.state.mostrarOpi) {
       <div style={styles.pageContainer}>
         <h1 style={styles.mainTitle}>SUPERMARKET <br /><span style={{ fontSize: "18px" }}>Más cerca y más Barato</span></h1>
 
-        {!this.state.acceptedTerms && (
-          <div style={styles.termsContainer}>
-            <input type="checkbox" id="termsCheck" checked={this.state.acceptedTerms}
-              onChange={(e) => this.setState({ acceptedTerms: e.target.checked })} style={{ width: "20px", height: "20px" }} />
-            <label htmlFor="termsCheck" style={{ fontSize: "15px" }}>
-              Al ingresar, estás de acuerdo con los{" "}
-              <span style={styles.linkText} onClick={() => this.setState({ showTermsModal: true })}>términos y condiciones</span>
-            </label>
-          </div>
-        )}
-
-        {this.state.acceptedTerms && (
-          <SelectorOficios
-            value={this.state.value} setValue={(val) => this.setState({ value: val })}
-            habilitado={this.state.acceptedTerms} otrabusqueda={this.state.otrabusqueda}
-            onUbicacionObtenida={this.guardarUbicacion} latitud={this.state.latitud} longitud={this.state.longitud}
-          />
-        )}
+        <SelectorOficios
+          value={this.state.value} setValue={(val) => this.setState({ value: val })}
+          habilitado={true} otrabusqueda={this.state.otrabusqueda}
+          onUbicacionObtenida={this.guardarUbicacion} latitud={this.state.latitud} longitud={this.state.longitud}
+        />
 
         <div style={{ textAlign: "center", marginTop: "24px" }}>
           <img src={laburantesImg} alt="SuperMarket" style={{ width: "160px", height: "240px", borderRadius: "10px", objectFit: "cover" }} />
           <p style={{ color: "blue", fontSize: "13px", marginTop: "12px" }}>Consultas por e-mail:<br />soporte.market54@gmail.com</p>
         </div>
 
-        {this.state.showTermsModal && (
-          <div style={styles.modalBackdrop}>
-            <div style={styles.modalContent}>
-              <h2>Términos y Condiciones</h2>
-              <div style={styles.modalScroll}>
-                <p>Funcionalidad: Plataforma digital para búsqueda de productos y servicios cercanos.</p>
-                <p>1. Edad mínima: 18 años. 2. Uso responsable y veracidad de datos.</p>
-              </div>
-              <button style={styles.btnAceptarModal} onClick={() => this.setState({ acceptedTerms: true, showTermsModal: false })}>Aceptar</button>
-            </div>
-          </div>
-        )}
         {this.renderTotalizadorGlobal()}
       </div>
     );
+
   }
 }
 
 const styles = {
   pageContainer: { maxWidth: "600px", margin: "0 auto", padding: "20px", paddingBottom: "120px", fontFamily: "sans-serif" },
   mainTitle: { fontSize: "24px", fontWeight: "bold", textAlign: "center", textDecoration: "underline", color: "#057a09" },
-  termsContainer: { display: "flex", alignItems: "center", justifyContent: "center", gap: "10px", marginTop: "20px", padding: "12px", backgroundColor: "#fff3cd", borderRadius: "8px" },
-  linkText: { color: "blue", textDecoration: "underline", cursor: "pointer" },
   buttonVolverRubro: { padding: "8px 16px", border: "2px solid red", borderRadius: "8px", backgroundColor: "white", color: "green", fontSize: "16px", fontWeight: "bold", cursor: "pointer" },
   totalizadorFijo: { position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 999, backgroundColor: "#042609", borderTop: "2px solid #ffd700", padding: "12px 20px", display: "flex", justifyContent: "space-between", alignItems: "center" },
   totalizadorCantidad: { color: "#d4edda", fontSize: "14px", fontWeight: "600" },
   totalizadorMonto: { color: "#ffd700", fontSize: "20px", fontWeight: "bold" },
   pedirButton: { backgroundColor: "#25D366", color: "#fff", fontWeight: "bold", fontSize: "16px", padding: "10px 16px", borderRadius: "8px", border: "none", cursor: "pointer" },
   vaciarButton: { backgroundColor: "#c0392b", color: "#fff", fontWeight: "bold", fontSize: "14px", padding: "10px 12px", borderRadius: "8px", border: "none", cursor: "pointer" },
-  modalBackdrop: { position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.6)", display: "flex", justifyContent: "center", alignItems: "center", zIndex: 1000 },
-  modalContent: { backgroundColor: "white", padding: "20px", borderRadius: "10px", maxWidth: "500px", width: "90%" },
-  modalScroll: { maxHeight: "60vh", overflowY: "auto", marginBottom: "15px", lineHeight: 1.5 },
-  btnAceptarModal: { width: "100%", padding: "10px", backgroundColor: "#057a09", color: "white", border: "none", borderRadius: "6px", fontSize: "16px", cursor: "pointer" },
 };
