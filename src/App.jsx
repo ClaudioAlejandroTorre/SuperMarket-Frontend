@@ -185,7 +185,7 @@ if (this.state.mostrarOpi) {
 
         <div style={{ textAlign: "center", marginTop: "24px" }}>
           <img src={laburantesImg} alt="SuperMarket" style={{ width: "160px", height: "240px", borderRadius: "10px", objectFit: "cover" }} />
-          <p style={{ color: "blue", fontSize: "13px", marginTop: "12px" }}>Consultas por e-mail:<br />soporte.market54@gmail.com</p>
+          <p style={{ color: "blue", fontSize: "13px", marginTop: "12px" }}>Consultas por e-mail:<br />soporte.supermarket@gmail.com</p>
         </div>
 
         {this.renderTotalizadorGlobal()}
