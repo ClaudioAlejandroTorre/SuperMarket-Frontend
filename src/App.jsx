@@ -82,123 +82,93 @@ export default class App extends React.Component {
   };
   guardarUbicacion = (lat, lon) => this.setState({ latitud: lat, longitud: lon });
   
-  renderTotalizadorGlobal = () => {
-    const { cantidad, total } = this.obtenerResumenCarrito();
-    if (cantidad === 0) return null;
 
-    return (
-      <div style={styles.totalizadorFijo}>
-        <div>
-          <div style={styles.totalizadorCantidad}>
-            🛒 {cantidad} {cantidad === 1 ? "artículo" : "artículos"}
-          </div>
-          <div style={styles.totalizadorMonto}>$ {total.toLocaleString("es-AR")}</div>
+renderTotalizadorGlobal = () => {
+  const { cantidad, total } = this.obtenerResumenCarrito();
+  if (cantidad === 0) return null;
+
+  return (
+    <div style={styles.totalizadorFijo}>
+      <div>
+        <div style={styles.totalizadorCantidad}>
+          🛒 {cantidad} {cantidad === 1 ? "artículo" : "artículos"}
         </div>
-
-        <div style={{ display: "flex", gap: "8px" }}>
-          <button
-            style={styles.pedirButton}
-            onClick={() => {
-              try {
-                const { items, total } = this.obtenerResumenCarrito();
-                const primerProducto = items.length > 0 ? items[0] : null;
-                let tel = String(primerProducto?.whatsapp || primerProducto?.wsapp || "").replace(/[^0-9]/g, "");
-
-                if (!tel) {
-                  alert("No se encontró teléfono del comercio.");
-                  return;
-                }
-
-                // Asegura formato internacional Argentina (549...) si el número vino sin 54
-                if (tel.length === 10) {
-                  tel = "549" + tel;
-                } else if (tel.startsWith("0")) {
-                  tel = "549" + tel.slice(1);
-                }
-
-                const lineas = items
-                  .map((p) => "• " + p.cantidad + " x " + p.nombre + " - $ " + (p.precio * p.cantidad).toLocaleString("es-AR"))
-                  .join("\n");
-
-                const texto =
-                  "Hola! Quisiera realizar el siguiente pedido:\n\n" +
-                  lineas + "\n\n" +
-                  "*Total: $ " + total.toLocaleString("es-AR") + "*\n\n" +
-                  "Se te informará por WhatsApp cuando podes retirar tu pedido. Respondé ahora la Forma de Pago y tu número de DNI. Gracias";
-
-                this.registrarTrackingPedido(tel, String(primerProducto?.token || ""));
-
-          <button
-            style={styles.pedirButton}
-            onClick={() => {
-              try {
-                const { items, total } = this.obtenerResumenCarrito();
-                const primerProducto = items.length > 0 ? items[0] : null;
-                let tel = String(primerProducto?.whatsapp || primerProducto?.wsapp || "").replace(/[^0-9]/g, "");
-
-                if (!tel) {
-                  alert("No se encontró teléfono del comercio.");
-                  return;
-                }
-
-                // Asegura formato internacional Argentina (549...) si el número vino sin 54
-                if (tel.length === 10) {
-                  tel = "549" + tel;
-                } else if (tel.startsWith("0")) {
-                  tel = "549" + tel.slice(1);
-                }
-
-                const lineas = items
-                  .map((p) => "• " + p.cantidad + " x " + p.nombre + " - $ " + (p.precio * p.cantidad).toLocaleString("es-AR"))
-                  .join("\n");
-
-                const texto =
-                  "Hola! Quisiera realizar el siguiente pedido:\n\n" +
-                  lineas + "\n\n" +
-                  "*Total: $ " + total.toLocaleString("es-AR") + "*\n\n" +
-                  "Se te informará por WhatsApp cuando podes retirar tu pedido. Respondé ahora la Forma de Pago y tu número de DNI. Gracias";
-
-                this.registrarTrackingPedido(tel, String(primerProducto?.token || ""));
-
-                const urlWa = `https://whatsapp.com{tel}&text=${encodeURIComponent(texto)}`;
-                const esMovil = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-
-                if (esMovil) {
-                  window.location.href = urlWa;
-                } else {
-                  window.open(urlWa, "_blank");
-                }
-              } catch (err) {
-                alert("Error al abrir WhatsApp: " + err.message);
-              }
-            }}
-          >
-            💬 Pedir
-          </button>
-                const esMovil = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-
-                if (esMovil) {
-                  window.location.href = urlWa;
-                } else {
-                  window.open(urlWa, "_blank");
-                }
-              } catch (err) {
-                alert("Error al abrir WhatsApp: " + err.message);
-              }
-            }}
-          >
-            💬 Pedir
-          </button>
-
-
-
-          <button style={styles.vaciarButton} onClick={this.vaciarCarrito}>
-            Vaciar
-          </button>
+        <div style={styles.totalizadorMonto}>
+          $ {total.toLocaleString("es-AR")}
         </div>
       </div>
-    );
-  };
+
+      <div style={{ display: "flex", gap: "8px" }}>
+        <button
+          style={styles.pedirButton}
+          onClick={() => {
+            try {
+              const { items, total } = this.obtenerResumenCarrito();
+              const primerProducto = items[0];
+
+              let tel = String(
+                primerProducto?.whatsapp || primerProducto?.wsapp || ""
+              ).replace(/[^0-9]/g, "");
+
+              if (!tel) {
+                alert("No se encontró teléfono del comercio.");
+                return;
+              }
+
+              // Formato internacional argentino
+              if (tel.length === 10) {
+                tel = "549" + tel;
+              } else if (tel.startsWith("0")) {
+                tel = "549" + tel.slice(1);
+              }
+
+              const lineas = items
+                .map(
+                  (p) =>
+                    "• " + p.cantidad + " x " + p.nombre +
+                    " - $ " +
+                    (p.precio * p.cantidad).toLocaleString("es-AR")
+                )
+                .join("\n");
+
+              const texto =
+                "Hola! Quisiera realizar el siguiente pedido:\n\n" +
+                lineas + "\n\n" +
+                "*Total: $ " + total.toLocaleString("es-AR") + "*\n\n" +
+                "Se te informará por WhatsApp cuando podes retirar tu pedido. " +
+                "Respondé ahora la Forma de Pago y tu número de DNI. Gracias";
+
+              // Registrar contacto
+              this.registrarTrackingPedido(
+                tel,
+                String(primerProducto?.token || "")
+              );
+
+              // Abrir WhatsApp
+              const urlWa =
+                `https://wa.me/${tel}?text=${encodeURIComponent(texto)}`;
+
+              window.open(urlWa, "_blank");
+
+            } catch (err) {
+              alert("Error al abrir WhatsApp: " + err.message);
+            }
+          }}
+        >
+          💬 Pedir
+        </button>
+
+        <button
+          style={styles.vaciarButton}
+          onClick={this.vaciarCarrito}
+        >
+          Vaciar
+        </button>
+      </div>
+    </div>
+  );
+};
+
 
 
 
