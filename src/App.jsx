@@ -128,7 +128,53 @@ export default class App extends React.Component {
 
                 this.registrarTrackingPedido(tel, String(primerProducto?.token || ""));
 
+          <button
+            style={styles.pedirButton}
+            onClick={() => {
+              try {
+                const { items, total } = this.obtenerResumenCarrito();
+                const primerProducto = items.length > 0 ? items[0] : null;
+                let tel = String(primerProducto?.whatsapp || primerProducto?.wsapp || "").replace(/[^0-9]/g, "");
+
+                if (!tel) {
+                  alert("No se encontró teléfono del comercio.");
+                  return;
+                }
+
+                // Asegura formato internacional Argentina (549...) si el número vino sin 54
+                if (tel.length === 10) {
+                  tel = "549" + tel;
+                } else if (tel.startsWith("0")) {
+                  tel = "549" + tel.slice(1);
+                }
+
+                const lineas = items
+                  .map((p) => "• " + p.cantidad + " x " + p.nombre + " - $ " + (p.precio * p.cantidad).toLocaleString("es-AR"))
+                  .join("\n");
+
+                const texto =
+                  "Hola! Quisiera realizar el siguiente pedido:\n\n" +
+                  lineas + "\n\n" +
+                  "*Total: $ " + total.toLocaleString("es-AR") + "*\n\n" +
+                  "Se te informará por WhatsApp cuando podes retirar tu pedido. Respondé ahora la Forma de Pago y tu número de DNI. Gracias";
+
+                this.registrarTrackingPedido(tel, String(primerProducto?.token || ""));
+
                 const urlWa = `https://whatsapp.com{tel}&text=${encodeURIComponent(texto)}`;
+                const esMovil = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+                if (esMovil) {
+                  window.location.href = urlWa;
+                } else {
+                  window.open(urlWa, "_blank");
+                }
+              } catch (err) {
+                alert("Error al abrir WhatsApp: " + err.message);
+              }
+            }}
+          >
+            💬 Pedir
+          </button>
                 const esMovil = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
                 if (esMovil) {
