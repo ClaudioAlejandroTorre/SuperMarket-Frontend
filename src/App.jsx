@@ -331,10 +331,39 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 
 .sm-cart-view {
-  background: none; border: 0; padding: 0; text-align: left; color: inherit;
-  cursor: pointer; display: flex; flex-direction: column; min-width: 0; flex: 1;
+  background: #ffd43b;
+  border: 0;
+  border-radius: 12px;
+  padding: 12px 18px;
+  text-align: center;
+  color: #093b22;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  flex: 1;
+  transition: background .15s;
 }
-.sm-cart-view:hover .sm-cart-count { color: #fff; }
+
+.sm-cart-view:hover {
+  background: #ffe477;
+}
+
+.sm-cart-count {
+  color: #093b22;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.sm-cart-total {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 25px;
+  color: #093b22;
+  line-height: 1.2;
+}
 
 /* ---------- Detalle del carrito ---------- */
 .sm-sheet-overlay {
@@ -598,34 +627,33 @@ export default class App extends React.Component {
     );
   };
 
-  renderTotalizadorGlobal = () => {
-    const { cantidad, total } = this.obtenerResumenCarrito();
-    if (cantidad === 0) return null;
 
-    return (
-      <>
-        <div className="sm-cart">
-          <button
-            className="sm-cart-view"
-            onClick={() => this.setState({ mostrarCarrito: true })}
-            aria-label="Ver carrito"
-          >
-            <span className="sm-cart-count">
-              🛒 {cantidad} {cantidad === 1 ? "artículo" : "artículos"} · Ver carrito ▴
-            </span>
-            <span className="sm-cart-total">$ {total.toLocaleString("es-AR")}</span>
-          </button>
+renderTotalizadorGlobal = () => {
+  const { cantidad, total } = this.obtenerResumenCarrito();
+  if (cantidad === 0) return null;
 
-          <div className="sm-cart-btns">
-            <button className="sm-cart-order" onClick={this.pedirPorWhatsapp}>
-              💬 Pedir
-            </button>
-          </div>
-        </div>
-        {this.renderDetalleCarrito()}
-      </>
-    );
-  };
+  return (
+    <>
+      <div className="sm-cart">
+        <button
+          className="sm-cart-view"
+          onClick={() => this.setState({ mostrarCarrito: true })}
+          aria-label="Ver carrito"
+        >
+          <span className="sm-cart-count">
+            🛒 {cantidad} {cantidad === 1 ? "artículo" : "artículos"} · VER CARRITO
+          </span>
+          <span className="sm-cart-total">
+            $ {total.toLocaleString("es-AR")}
+          </span>
+        </button>
+      </div>
+
+      {this.renderDetalleCarrito()}
+    </>
+  );
+};
+
 
   renderVista() {
     if (this.state.mostrarOpi) {
