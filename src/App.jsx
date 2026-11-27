@@ -3,8 +3,337 @@ import Appi from "./Appi";
 import SelectorOficios from "./SelectorOficios";
 import { API_URL } from "./config";
 import laburantesImg from "./assets/Laburantes.png";
-import Opi from './Opi'; // Ajusta la ruta si está en otra carpeta, ej: './components/Opi'
+import Opi from "./Opi"; // Ajusta la ruta si está en otra carpeta, ej: './components/Opi'
 
+/*
+  ESTILOS GLOBALES
+  Toda la estética de la web vive acá (App.jsx la inyecta una sola vez y
+  Appi, Opi y SelectorOficios usan estas clases). Así podemos tener
+  responsive real (media queries), hover, foco de teclado, etc.
+*/
+const GLOBAL_CSS = `
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap');
+
+:root {
+  --hoja: #0f5b34;
+  --hoja-oscuro: #093b22;
+  --hoja-claro: #e4f1e8;
+  --tinta: #12201a;
+  --apagado: #5d6e64;
+  --papel: #f5f8f4;
+  --blanco: #ffffff;
+  --linea: #dde6df;
+  --etiqueta: #ffd43b;
+  --tomate: #e8442e;
+  --tomate-oscuro: #c9341f;
+  --wa: #25d366;
+  --display: 'Bricolage Grotesque', 'Trebuchet MS', system-ui, sans-serif;
+  --texto: 'Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--papel); }
+body {
+  color: var(--tinta);
+  font-family: var(--texto);
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, textarea { font-family: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid var(--tomate); outline-offset: 2px; }
+
+.sm-page { min-height: 100vh; padding-bottom: 130px; }
+.sm-wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+
+/* ---------- Portada ---------- */
+.sm-hero {
+  background: var(--hoja);
+  color: #fff;
+  padding: 44px 20px 92px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.sm-hero::after {
+  content: "";
+  position: absolute; inset: auto -10% -60px -10%;
+  height: 120px;
+  background: var(--papel);
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+}
+.sm-hero-title {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(40px, 9vw, 76px);
+  letter-spacing: -0.03em;
+  line-height: 1;
+  margin: 0;
+  animation: sm-entrada .6s cubic-bezier(.2,.8,.2,1) both;
+}
+.sm-hero-tag {
+  display: inline-block;
+  margin: 18px 0 0;
+  background: var(--etiqueta);
+  color: var(--tinta);
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(16px, 3.4vw, 22px);
+  padding: 8px 18px 8px 26px;
+  clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%);
+  transform: rotate(-2deg);
+  animation: sm-entrada .6s .12s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes sm-entrada {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.sm-search-card {
+  position: relative; z-index: 2;
+  max-width: 660px;
+  margin: -64px auto 0;
+  background: var(--blanco);
+  border-radius: 20px;
+  padding: 22px 20px;
+  box-shadow: 0 18px 40px -18px rgba(9,59,34,.35), 0 0 0 1px var(--linea);
+}
+@media (min-width: 720px) { .sm-search-card { padding: 28px; } }
+.sm-search-card .sm-status { margin: 4px 0; }
+
+.sm-help {
+  max-width: 660px;
+  margin: 22px auto 0;
+  padding: 0 16px;
+  display: flex; align-items: center; gap: 18px;
+}
+.sm-help img {
+  width: 92px; height: 138px; flex: none;
+  border-radius: 14px; object-fit: cover;
+  box-shadow: 0 0 0 1px var(--linea);
+}
+.sm-help p { margin: 0; color: var(--apagado); font-size: 14px; }
+.sm-help a, .sm-help strong { color: var(--hoja); font-weight: 700; }
+
+/* ---------- Barra superior ---------- */
+.sm-topbar {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(245,248,244,.88);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--linea);
+}
+.sm-topbar-in {
+  max-width: 1120px; margin: 0 auto; padding: 10px 16px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.sm-brand {
+  font-family: var(--display); font-weight: 800; font-size: 20px;
+  color: var(--hoja); letter-spacing: -0.02em;
+}
+.sm-back {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--blanco); color: var(--hoja-oscuro);
+  border: 1.5px solid var(--hoja); border-radius: 999px;
+  padding: 9px 16px; font-weight: 700; font-size: 14px; cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.sm-back:hover { background: var(--hoja); color: #fff; }
+
+/* ---------- Buscador (SelectorOficios) ---------- */
+.sm-sel-title {
+  font-family: var(--display); font-weight: 700; font-size: 22px;
+  letter-spacing: -0.01em; margin: 0 0 14px; color: var(--hoja-oscuro);
+}
+.sm-input-wrap { position: relative; margin-bottom: 12px; }
+.sm-input-wrap svg {
+  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+  width: 20px; height: 20px; color: var(--apagado); pointer-events: none;
+}
+.sm-input {
+  width: 100%; padding: 14px 14px 14px 44px;
+  border: 1.5px solid var(--linea); border-radius: 12px;
+  background: var(--papel); color: var(--tinta); font-size: 16px;
+  transition: border-color .15s, background .15s;
+}
+.sm-input::placeholder { color: #8a9a90; }
+.sm-input:focus { outline: none; border-color: var(--hoja); background: #fff; box-shadow: 0 0 0 4px rgba(15,91,52,.12); }
+.sm-input--plain { padding-left: 14px; }
+
+.sm-status { text-align: center; color: var(--hoja); font-weight: 600; margin: 10px 0; }
+.sm-status--muted { color: var(--apagado); font-weight: 500; }
+
+.sm-options { display: flex; flex-direction: column; gap: 8px; max-height: 52vh; overflow-y: auto; }
+.sm-option {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; text-align: left; cursor: pointer;
+  background: var(--papel); color: var(--tinta);
+  border: 1.5px solid transparent; border-radius: 12px;
+  padding: 14px 16px; font-size: 17px; font-weight: 600;
+  transition: background .15s, border-color .15s;
+}
+.sm-option:hover:not(:disabled) { background: var(--hoja-claro); border-color: var(--hoja); }
+.sm-option span { color: var(--hoja); font-size: 22px; line-height: 1; }
+.sm-option--sel { background: var(--hoja-claro); border-color: var(--hoja); }
+.sm-option:disabled { opacity: .5; cursor: not-allowed; }
+
+.sm-block { text-align: center; padding: 8px 4px; }
+.sm-block p { margin: 0 0 16px; font-size: 17px; }
+.sm-btn {
+  background: var(--hoja); color: #fff; border: 0; border-radius: 12px;
+  padding: 13px 20px; font-size: 16px; font-weight: 700; cursor: pointer;
+  transition: background .15s;
+}
+.sm-btn:hover { background: var(--hoja-oscuro); }
+.sm-btn--full { width: 100%; }
+.sm-spinner {
+  width: 26px; height: 26px; margin: 8px auto;
+  border: 3px solid var(--hoja-claro); border-top-color: var(--hoja);
+  border-radius: 50%; animation: sm-giro .8s linear infinite;
+}
+@keyframes sm-giro { to { transform: rotate(360deg); } }
+
+/* ---------- Listado de productos (Appi) ---------- */
+.sm-list { max-width: 1120px; margin: 0 auto; padding: 8px 16px 0; }
+.sm-list-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 14px 0 4px; }
+.sm-list-title {
+  font-family: var(--display); font-weight: 800; font-size: clamp(26px, 5vw, 38px);
+  letter-spacing: -0.02em; margin: 0; color: var(--hoja-oscuro);
+}
+.sm-list-count { color: var(--apagado); font-size: 14px; font-weight: 600; white-space: nowrap; }
+
+.sm-grid {
+  display: grid; gap: 12px; padding: 12px 0 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 720px) {
+  .sm-grid { gap: 20px; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); }
+}
+
+.sm-card {
+  background: var(--blanco); border-radius: 14px; overflow: hidden;
+  display: flex; flex-direction: column;
+  box-shadow: 0 0 0 1px var(--linea);
+  transition: box-shadow .18s;
+}
+.sm-card--sel { box-shadow: 0 0 0 2.5px var(--hoja); }
+.sm-card-media {
+  position: relative; aspect-ratio: 1 / 1; background: var(--hoja-claro);
+  display: flex; align-items: center; justify-content: center;
+}
+.sm-card-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sm-card-img--default { width: 42%; height: 42%; object-fit: contain; opacity: .85; }
+.sm-chip {
+  position: absolute; top: 10px; left: 10px; max-width: calc(100% - 20px);
+  background: rgba(255,255,255,.94); color: var(--hoja-oscuro);
+  font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sm-tag {
+  position: absolute; right: 0; bottom: 12px;
+  background: var(--etiqueta); color: var(--tinta);
+  font-family: var(--display); font-weight: 800; font-size: clamp(17px, 4.6vw, 22px);
+  letter-spacing: -0.01em; padding: 5px 12px 5px 20px;
+  clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 50%);
+}
+.sm-card-body { padding: 12px 12px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+@media (min-width: 720px) { .sm-card-body { padding: 14px 16px 16px; } }
+.sm-card-name { font-family: var(--display); font-weight: 700; font-size: 17px; line-height: 1.2; margin: 0; }
+.sm-card-desc {
+  margin: 0; color: var(--apagado); font-size: 14px;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.sm-actions { margin-top: auto; padding-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+
+.sm-add {
+  width: 100%; border: 0; border-radius: 10px; cursor: pointer;
+  background: var(--tomate); color: #fff; font-weight: 700; font-size: 15px; padding: 12px 8px;
+  transition: background .15s, transform .1s;
+}
+.sm-add:hover { background: var(--tomate-oscuro); }
+.sm-add:active { transform: scale(.98); }
+
+.sm-qty {
+  display: flex; align-items: center; justify-content: space-between; gap: 4px;
+  background: var(--hoja-claro); border-radius: 10px; padding: 4px;
+}
+.sm-qty-btn {
+  width: 40px; height: 40px; flex: none; border: 0; border-radius: 8px;
+  font-size: 22px; font-weight: 700; line-height: 1; cursor: pointer; color: #fff;
+}
+.sm-qty-btn--menos { background: var(--hoja-oscuro); }
+.sm-qty-btn--mas { background: var(--hoja); }
+.sm-qty-btn:active { transform: scale(.94); }
+.sm-qty-info { text-align: center; line-height: 1.2; min-width: 0; }
+.sm-qty-count { font-size: 13px; font-weight: 700; color: var(--hoja-oscuro); }
+.sm-qty-sub { font-size: 14px; font-weight: 800; color: var(--tinta); }
+
+.sm-link {
+  background: none; border: 0; padding: 8px 0 0; color: var(--hoja); cursor: pointer;
+  font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px;
+}
+
+.sm-empty { text-align: center; padding: 56px 16px; color: var(--apagado); }
+.sm-empty strong { display: block; font-family: var(--display); font-size: 22px; color: var(--tinta); margin-top: 8px; }
+
+.sm-clave { background: var(--blanco); border-radius: 14px; padding: 16px; margin: 16px 0; box-shadow: 0 0 0 1px var(--linea); display: flex; flex-direction: column; gap: 10px; }
+.sm-clave label { font-weight: 700; }
+
+/* ---------- Opiniones (Opi) ---------- */
+.sm-opi { max-width: 640px; margin: 0 auto; padding: 18px 16px 0; }
+.sm-opi-head { margin-bottom: 14px; }
+.sm-opi-head h2 { font-family: var(--display); font-weight: 800; font-size: 30px; letter-spacing: -0.02em; margin: 0; color: var(--hoja-oscuro); }
+.sm-opi-head p { margin: 2px 0 0; color: var(--apagado); font-size: 14px; }
+.sm-form { background: var(--blanco); border-radius: 14px; padding: 16px; margin-bottom: 18px; box-shadow: 0 0 0 1px var(--linea); display: flex; flex-direction: column; gap: 10px; }
+.sm-textarea { padding: 12px 14px; resize: vertical; min-height: 92px; }
+.sm-opinion {
+  background: var(--blanco); border-radius: 14px; padding: 14px 16px; margin-bottom: 10px;
+  box-shadow: 0 0 0 1px var(--linea); border-left: 5px solid var(--etiqueta);
+}
+.sm-opinion-text { font-size: 16px; margin: 0 0 10px; }
+.sm-opinion-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.sm-rating { background: var(--etiqueta); color: var(--tinta); font-family: var(--display); font-weight: 800; font-size: 14px; padding: 3px 12px; border-radius: 999px; }
+.sm-fecha { color: var(--apagado); font-size: 13px; }
+.sm-opi-empty { color: var(--apagado); font-style: italic; text-align: center; padding: 20px 0; }
+
+/* ---------- Carrito flotante ---------- */
+.sm-cart {
+  position: fixed; left: 50%; transform: translateX(-50%); z-index: 999;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  width: calc(100% - 24px); max-width: 720px;
+  background: var(--hoja-oscuro); color: #fff;
+  border-radius: 18px; padding: 12px 12px 12px 18px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  box-shadow: 0 18px 40px -10px rgba(0,0,0,.45);
+  animation: sm-subir .3s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes sm-subir {
+  from { opacity: 0; transform: translate(-50%, 20px); }
+  to   { opacity: 1; transform: translate(-50%, 0); }
+}
+.sm-cart-count { color: #b9dcc7; font-size: 13px; font-weight: 600; }
+.sm-cart-total { font-family: var(--display); font-weight: 800; font-size: 24px; color: var(--etiqueta); line-height: 1.1; }
+.sm-cart-btns { display: flex; gap: 8px; }
+.sm-cart-order {
+  background: var(--wa); color: #06361a; border: 0; border-radius: 12px;
+  padding: 12px 18px; font-weight: 800; font-size: 15px; cursor: pointer; transition: filter .15s;
+}
+.sm-cart-order:hover { filter: brightness(1.08); }
+.sm-cart-clear {
+  background: rgba(255,255,255,.12); color: #fff; border: 0; border-radius: 12px;
+  padding: 12px 14px; font-weight: 600; font-size: 14px; cursor: pointer; transition: background .15s;
+}
+.sm-cart-clear:hover { background: rgba(232,68,46,.9); }
+@media (max-width: 380px) {
+  .sm-cart { padding-left: 14px; }
+  .sm-cart-order { padding: 12px 12px; }
+  .sm-cart-clear { padding: 12px 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+`;
 
 export default class App extends React.Component {
   constructor(props) {
@@ -80,121 +409,127 @@ export default class App extends React.Component {
       });
     } catch (e) { console.log("Error tracking:", e); }
   };
+
   guardarUbicacion = (lat, lon) => this.setState({ latitud: lat, longitud: lon });
-  
 
-renderTotalizadorGlobal = () => {
-  const { cantidad, total } = this.obtenerResumenCarrito();
-  if (cantidad === 0) return null;
+  renderTotalizadorGlobal = () => {
+    const { cantidad, total } = this.obtenerResumenCarrito();
+    if (cantidad === 0) return null;
 
-  return (
-    <div style={styles.totalizadorFijo}>
-      <div>
-        <div style={styles.totalizadorCantidad}>
-          🛒 {cantidad} {cantidad === 1 ? "artículo" : "artículos"}
+    return (
+      <div className="sm-cart">
+        <div>
+          <div className="sm-cart-count">
+            🛒 {cantidad} {cantidad === 1 ? "artículo" : "artículos"}
+          </div>
+          <div className="sm-cart-total">
+            $ {total.toLocaleString("es-AR")}
+          </div>
         </div>
-        <div style={styles.totalizadorMonto}>
-          $ {total.toLocaleString("es-AR")}
+
+        <div className="sm-cart-btns">
+          <button
+            className="sm-cart-order"
+            onClick={() => {
+              try {
+                const { items, total } = this.obtenerResumenCarrito();
+                const primerProducto = items[0];
+
+                let tel = String(
+                  primerProducto?.whatsapp || primerProducto?.wsapp || ""
+                ).replace(/[^0-9]/g, "");
+
+                if (!tel) {
+                  alert("No se encontró teléfono del comercio.");
+                  return;
+                }
+
+                // Formato internacional argentino
+                if (tel.length === 10) {
+                  tel = "549" + tel;
+                } else if (tel.startsWith("0")) {
+                  tel = "549" + tel.slice(1);
+                }
+
+                const lineas = items
+                  .map(
+                    (p) =>
+                      "• " + p.cantidad + " x " + p.nombre +
+                      " - $ " +
+                      (p.precio * p.cantidad).toLocaleString("es-AR")
+                  )
+                  .join("\n");
+
+                const texto =
+                  "Hola! Quisiera realizar el siguiente pedido:\n\n" +
+                  lineas + "\n\n" +
+                  "*Total: $ " + total.toLocaleString("es-AR") + "*\n\n" +
+                  "Se te informará por WhatsApp cuando podes retirar tu pedido. " +
+                  "Respondé ahora la Forma de Pago y tu número de DNI. Gracias";
+
+                // Registrar contacto
+                this.registrarTrackingPedido(
+                  tel,
+                  String(primerProducto?.token || "")
+                );
+
+                // Abrir WhatsApp
+                const urlWa =
+                  `https://wa.me/${tel}?text=${encodeURIComponent(texto)}`;
+
+                window.open(urlWa, "_blank");
+              } catch (err) {
+                alert("Error al abrir WhatsApp: " + err.message);
+              }
+            }}
+          >
+            💬 Pedir
+          </button>
+
+          <button className="sm-cart-clear" onClick={this.vaciarCarrito}>
+            Vaciar
+          </button>
         </div>
       </div>
+    );
+  };
 
-      <div style={{ display: "flex", gap: "8px" }}>
-        <button
-          style={styles.pedirButton}
-          onClick={() => {
-            try {
-              const { items, total } = this.obtenerResumenCarrito();
-              const primerProducto = items[0];
-
-              let tel = String(
-                primerProducto?.whatsapp || primerProducto?.wsapp || ""
-              ).replace(/[^0-9]/g, "");
-
-              if (!tel) {
-                alert("No se encontró teléfono del comercio.");
-                return;
-              }
-
-              // Formato internacional argentino
-              if (tel.length === 10) {
-                tel = "549" + tel;
-              } else if (tel.startsWith("0")) {
-                tel = "549" + tel.slice(1);
-              }
-
-              const lineas = items
-                .map(
-                  (p) =>
-                    "• " + p.cantidad + " x " + p.nombre +
-                    " - $ " +
-                    (p.precio * p.cantidad).toLocaleString("es-AR")
-                )
-                .join("\n");
-
-              const texto =
-                "Hola! Quisiera realizar el siguiente pedido:\n\n" +
-                lineas + "\n\n" +
-                "*Total: $ " + total.toLocaleString("es-AR") + "*\n\n" +
-                "Se te informará por WhatsApp cuando podes retirar tu pedido. " +
-                "Respondé ahora la Forma de Pago y tu número de DNI. Gracias";
-
-              // Registrar contacto
-              this.registrarTrackingPedido(
-                tel,
-                String(primerProducto?.token || "")
-              );
-
-              // Abrir WhatsApp
-              const urlWa =
-                `https://wa.me/${tel}?text=${encodeURIComponent(texto)}`;
-
-              window.open(urlWa, "_blank");
-
-            } catch (err) {
-              alert("Error al abrir WhatsApp: " + err.message);
-            }
-          }}
-        >
-          💬 Pedir
-        </button>
-
-        <button
-          style={styles.vaciarButton}
-          onClick={this.vaciarCarrito}
-        >
-          Vaciar
-        </button>
-      </div>
-    </div>
-  );
-};
-
-
-
-
-  render() {
+  renderVista() {
     if (this.state.mostrarOpi) {
       return (
-        <div style={{ padding: "20px", textAlign: "center" }}>
-          <p>Opiniones sobre el producto: {this.state.trabajadorId}</p>
+        <div className="sm-page">
+          <div className="sm-topbar">
+            <div className="sm-topbar-in">
+              <button className="sm-back" onClick={() => this.setState({ mostrarOpi: false })}>
+                ⬅ Volver
+              </button>
+              <span className="sm-brand">SuperMarket</span>
+            </div>
+          </div>
 
-          {/* Aquí renderizas el componente pasando el ID y la función volver */}
-          <Opi
-            trabajadorId={this.state.trabajadorId}
-            onVolver={() => this.setState({ mostrarOpi: false })}
-          />
+          <div className="sm-opi-head sm-opi" style={{ paddingBottom: 0 }}>
+            <h2>Opiniones</h2>
+            <p>Opiniones sobre el producto: {this.state.trabajadorId}</p>
+          </div>
+
+          {/* Aquí renderizas el componente pasando el ID */}
+          <Opi trabajadorId={this.state.trabajadorId} />
         </div>
       );
-  }
+    }
 
     if (this.state.value) {
       return (
-        <div style={{ minHeight: "100vh", backgroundColor: "#fff" }}>
-          <div style={{ textAlign: "center", paddingTop: "16px" }}>
-            <button style={styles.buttonVolverRubro} onClick={() => this.setState({ value: "", otrabusqueda: true })}>
-              ⬅ Seguir con otro Producto
-            </button>
+        <div className="sm-page">
+          <div className="sm-topbar">
+            <div className="sm-topbar-in">
+              <button className="sm-back" onClick={() => this.setState({ value: "", otrabusqueda: true })}>
+                ⬅ Seguir con otro Producto
+              </button>
+              <span className="sm-brand">SuperMarket</span>
+            </div>
           </div>
+
           <Appi
             tieneAcceso={this.state.value} userLatitud={this.state.latitud} userLongitud={this.state.longitud}
             carrito={this.state.carrito} onAgregarUnidad={this.agregarUnidadCarrito}
@@ -207,34 +542,39 @@ renderTotalizadorGlobal = () => {
     }
 
     return (
-      <div style={styles.pageContainer}>
-        <h1 style={styles.mainTitle}>SUPERMARKET <br /><span style={{ fontSize: "18px" }}>Más cerca y más Barato</span></h1>
+      <div className="sm-page">
+        <header className="sm-hero">
+          <h1 className="sm-hero-title">SuperMarket</h1>
+          <p className="sm-hero-tag">Más cerca y más Barato</p>
+        </header>
 
-        <SelectorOficios
-          value={this.state.value} setValue={(val) => this.setState({ value: val })}
-          habilitado={true} otrabusqueda={this.state.otrabusqueda}
-          onUbicacionObtenida={this.guardarUbicacion} latitud={this.state.latitud} longitud={this.state.longitud}
-        />
+        <main className="sm-search-card">
+          <SelectorOficios
+            value={this.state.value} setValue={(val) => this.setState({ value: val })}
+            habilitado={true} otrabusqueda={this.state.otrabusqueda}
+            onUbicacionObtenida={this.guardarUbicacion} latitud={this.state.latitud} longitud={this.state.longitud}
+          />
+        </main>
 
-        <div style={{ textAlign: "center", marginTop: "24px" }}>
-          <img src={laburantesImg} alt="SuperMarket" style={{ width: "160px", height: "240px", borderRadius: "10px", objectFit: "cover" }} />
-          <p style={{ color: "blue", fontSize: "13px", marginTop: "12px" }}>Consultas por e-mail:<br />soporte.supermarket@gmail.com</p>
-        </div>
+        <aside className="sm-help">
+          <img src={laburantesImg} alt="SuperMarket" />
+          <p>
+            Consultas por e-mail:<br />
+            <strong>soporte.supermarket@gmail.com</strong>
+          </p>
+        </aside>
 
         {this.renderTotalizadorGlobal()}
       </div>
     );
+  }
 
+  render() {
+    return (
+      <>
+        <style>{GLOBAL_CSS}</style>
+        {this.renderVista()}
+      </>
+    );
   }
 }
-
-const styles = {
-  pageContainer: { maxWidth: "600px", margin: "0 auto", padding: "20px", paddingBottom: "120px", fontFamily: "sans-serif" },
-  mainTitle: { fontSize: "24px", fontWeight: "bold", textAlign: "center", textDecoration: "underline", color: "#057a09" },
-  buttonVolverRubro: { padding: "8px 16px", border: "2px solid red", borderRadius: "8px", backgroundColor: "white", color: "green", fontSize: "16px", fontWeight: "bold", cursor: "pointer" },
-  totalizadorFijo: { position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 999, backgroundColor: "#042609", borderTop: "2px solid #ffd700", padding: "12px 20px", display: "flex", justifyContent: "space-between", alignItems: "center" },
-  totalizadorCantidad: { color: "#d4edda", fontSize: "14px", fontWeight: "600" },
-  totalizadorMonto: { color: "#ffd700", fontSize: "20px", fontWeight: "bold" },
-  pedirButton: { backgroundColor: "#25D366", color: "#fff", fontWeight: "bold", fontSize: "16px", padding: "10px 16px", borderRadius: "8px", border: "none", cursor: "pointer" },
-  vaciarButton: { backgroundColor: "#c0392b", color: "#fff", fontWeight: "bold", fontSize: "14px", padding: "10px 12px", borderRadius: "8px", border: "none", cursor: "pointer" },
-};
