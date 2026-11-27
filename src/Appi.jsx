@@ -2,6 +2,8 @@ import React from "react";
 import { API_URL } from "./config";
 import emblemaImg from "./assets/emblema.png";
 
+// Los estilos están en la hoja global que inyecta App.jsx (clases "sm-...").
+
 const calcularDistanciaKm = (lat1, lon1, lat2, lon2) => {
   const R = 6371;
   const toRad = (value) => (value * Math.PI) / 180;
@@ -124,70 +126,64 @@ export default class Appi extends React.Component {
     const cantidadEnCarrito = itemEnCarrito ? itemEnCarrito.cantidad : 0;
 
     return (
-      <div key={item.uid} style={styles.bloqueProducto}>
-        <div style={styles.tituloServicio}>{item.servicio}</div>
-
-        <div
-          style={{
-            ...styles.cardContainer,
-            ...(cantidadEnCarrito > 0 ? styles.cardSeleccionada : {}),
-          }}
-        >
-          <div style={styles.imagenWrapper}>
-            {item.foto && item.foto.trim() !== "" ? (
-              <img src={item.foto} alt={item.nombre} style={styles.imagenProducto} />
-            ) : (
-              <img src={emblemaImg} alt="Emblema" style={styles.imagenDefault} />
-            )}
-          </div>
-
-          <div style={styles.nombreTexto}>{item.nombre}</div>
-
-          <div style={styles.detalleTexto}>Descripción: {item.penales}</div>
-          <div style={styles.detalleTexto}>Precio: $ {item.precio}</div>
-
-          {cantidadEnCarrito === 0 ? (
-            <button
-              style={styles.carritoButtonInactivo}
-              onClick={() => this.props.onAgregarUnidad(item)}
-            >
-              🛒 Agregar al carrito
-            </button>
+      <article
+        key={item.uid}
+        className={`sm-card${cantidadEnCarrito > 0 ? " sm-card--sel" : ""}`}
+      >
+        <div className="sm-card-media">
+          {item.foto && item.foto.trim() !== "" ? (
+            <img src={item.foto} alt={item.nombre} className="sm-card-img" loading="lazy" />
           ) : (
-            <div style={styles.selectorCantidadBox}>
-              <button
-                style={styles.botonMenos}
-                onClick={() => this.props.onQuitarUnidad(item)}
-              >
-                -
-              </button>
-
-              <div style={{ textAlign: "center" }}>
-                <div style={styles.cantidadNumeroTexto}>
-                  🛒 {cantidadEnCarrito} {cantidadEnCarrito === 1 ? "unid." : "unids."}
-                </div>
-                <div style={styles.subtotalProductoTexto}>
-                  $ {(itemEnCarrito.precio * cantidadEnCarrito).toLocaleString("es-AR")}
-                </div>
-              </div>
-
-              <button
-                style={styles.botonMas}
-                onClick={() => this.props.onAgregarUnidad(item)}
-              >
-                +
-              </button>
-            </div>
+            <img src={emblemaImg} alt="Emblema" className="sm-card-img sm-card-img--default" />
           )}
+          <span className="sm-chip">{item.servicio}</span>
+          <span className="sm-tag">$ {item.precio}</span>
+        </div>
 
-          <div
-            style={styles.opinionText}
-            onClick={() => this.props.onVerOpiniones(item.idt)}
-          >
-            Ver opiniones 💬💬💬💬💬
+        <div className="sm-card-body">
+          <h3 className="sm-card-name">{item.nombre}</h3>
+          <p className="sm-card-desc">{item.penales}</p>
+
+          <div className="sm-actions">
+            {cantidadEnCarrito === 0 ? (
+              <button className="sm-add" onClick={() => this.props.onAgregarUnidad(item)}>
+                🛒 Agregar al carrito
+              </button>
+            ) : (
+              <div className="sm-qty">
+                <button
+                  className="sm-qty-btn sm-qty-btn--menos"
+                  aria-label="Quitar una unidad"
+                  onClick={() => this.props.onQuitarUnidad(item)}
+                >
+                  −
+                </button>
+
+                <div className="sm-qty-info">
+                  <div className="sm-qty-count">
+                    🛒 {cantidadEnCarrito} {cantidadEnCarrito === 1 ? "unid." : "unids."}
+                  </div>
+                  <div className="sm-qty-sub">
+                    $ {(itemEnCarrito.precio * cantidadEnCarrito).toLocaleString("es-AR")}
+                  </div>
+                </div>
+
+                <button
+                  className="sm-qty-btn sm-qty-btn--mas"
+                  aria-label="Agregar una unidad"
+                  onClick={() => this.props.onAgregarUnidad(item)}
+                >
+                  +
+                </button>
+              </div>
+            )}
+
+            <button className="sm-link" onClick={() => this.props.onVerOpiniones(item.idt)}>
+              💬 Ver opiniones
+            </button>
           </div>
         </div>
-      </div>
+      </article>
     );
   };
 
@@ -195,133 +191,39 @@ export default class Appi extends React.Component {
     const { mostrarInputClave, claveInput, resultados } = this.state;
 
     return (
-      <div style={styles.scrollContenido}>
+      <div className="sm-list">
         {mostrarInputClave && (
-          <div style={styles.bloqueClave}>
-            <label>Ingresá tu DNI:</label>
+          <div className="sm-clave">
+            <label htmlFor="sm-dni">Ingresá tu DNI:</label>
             <input
-              style={styles.inputDni}
+              id="sm-dni"
+              className="sm-input sm-input--plain"
               value={claveInput}
               onChange={(e) => this.setState({ claveInput: e.target.value })}
             />
-            <button onClick={this.verificarClave}>Verificar Clave</button>
+            <button className="sm-btn" onClick={this.verificarClave}>Verificar Clave</button>
           </div>
         )}
 
         {resultados?.length > 0 ? (
-          resultados.map((item) => this.renderProducto(item))
+          <>
+            <div className="sm-list-head">
+              <h2 className="sm-list-title">{this.props.tieneAcceso}</h2>
+              <span className="sm-list-count">
+                {resultados.length} {resultados.length === 1 ? "opción" : "opciones"}
+              </span>
+            </div>
+            <div className="sm-grid">
+              {resultados.map((item) => this.renderProducto(item))}
+            </div>
+          </>
         ) : (
-          <p style={styles.sinResultados}>Producto inexistente</p>
+          <div className="sm-empty">
+            <span style={{ fontSize: 40 }}>🔍</span>
+            <strong>Producto inexistente</strong>
+          </div>
         )}
       </div>
     );
   }
 }
-
-const styles = {
-  scrollContenido: {
-    padding: "16px",
-    paddingBottom: "140px",
-    maxWidth: "520px",
-    margin: "0 auto",
-  },
-  bloqueProducto: { marginBottom: "22px" },
-  bloqueClave: { margin: "20px 0" },
-  inputDni: { border: "1px solid #ccc", width: "100%", margin: "10px 0", padding: "8px" },
-  sinResultados: { textAlign: "center", color: "blue", marginTop: "20px", fontSize: "18px" },
-  tituloServicio: {
-    color: "green",
-    textAlign: "center",
-    fontSize: "18px",
-    fontWeight: "bold",
-    marginBottom: "6px",
-  },
-  imagenWrapper: {
-    width: "100%",
-    display: "flex",
-    justifyContent: "center",
-    marginBottom: "10px",
-  },
-  imagenProducto: {
-    width: "240px",
-    height: "240px",
-    borderRadius: "10px",
-    objectFit: "cover",
-  },
-  imagenDefault: {
-    width: "100px",
-    height: "100px",
-    borderRadius: "4px",
-    objectFit: "contain",
-  },
-  nombreTexto: {
-    color: "gold",
-    fontSize: "20px",
-    fontWeight: "bold",
-    textAlign: "center",
-    marginBottom: "8px",
-  },
-  detalleTexto: { color: "white", fontSize: "17px", margin: "4px 0" },
-  cardContainer: {
-    backgroundColor: "#094712",
-    padding: "16px",
-    borderRadius: "10px",
-    border: "2px solid transparent",
-  },
-  cardSeleccionada: { borderColor: "#ffd700" },
-  carritoButtonInactivo: {
-    backgroundColor: "#e67e22",
-    color: "#fff",
-    fontWeight: "bold",
-    fontSize: "16px",
-    padding: "12px",
-    borderRadius: "8px",
-    border: "none",
-    display: "block",
-    margin: "14px auto 0",
-    width: "85%",
-    cursor: "pointer",
-  },
-  selectorCantidadBox: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: "#042609",
-    border: "1px solid #ffd700",
-    borderRadius: "8px",
-    margin: "14px auto 0",
-    padding: "8px 12px",
-    width: "85%",
-  },
-  botonMenos: {
-    backgroundColor: "#c0392b",
-    color: "#fff",
-    width: "38px",
-    height: "38px",
-    borderRadius: "6px",
-    border: "none",
-    fontSize: "22px",
-    fontWeight: "bold",
-    cursor: "pointer",
-  },
-  botonMas: {
-    backgroundColor: "#27ae60",
-    color: "#fff",
-    width: "38px",
-    height: "38px",
-    borderRadius: "6px",
-    border: "none",
-    fontSize: "22px",
-    fontWeight: "bold",
-    cursor: "pointer",
-  },
-  cantidadNumeroTexto: { color: "#fff", fontSize: "16px", fontWeight: "bold" },
-  subtotalProductoTexto: { color: "#ffd700", fontSize: "14px", fontWeight: "600" },
-  opinionText: {
-    color: "skyblue",
-    marginTop: "12px",
-    textAlign: "center",
-    textDecoration: "underline",
-    cursor: "pointer",
-  },
-};
