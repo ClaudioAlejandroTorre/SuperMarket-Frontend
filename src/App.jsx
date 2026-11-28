@@ -84,6 +84,19 @@ button { -webkit-tap-highlight-color: transparent; }
   animation: sm-entrada .6s cubic-bezier(.2,.8,.2,1) both;
 }
 
+.sm-hero-row {
+  display: flex; align-items: center; justify-content: center;
+  gap: clamp(12px, 3vw, 24px);
+  margin-top: 18px;
+}
+.sm-hero-img {
+  width: clamp(84px, 22vw, 160px); height: auto; flex: none;
+  border-radius: 14px; object-fit: contain;
+  box-shadow: 0 0 0 2px rgba(255,255,255,.35);
+  animation: sm-entrada .6s .06s cubic-bezier(.2,.8,.2,1) both;
+}
+.sm-hero-row .sm-hero-tag { margin: 0; }
+
 .sm-hero-tag {
   display: inline-block;
   margin: 18px 0 0;
@@ -118,8 +131,8 @@ button { -webkit-tap-highlight-color: transparent; }
   max-width: 660px;
   margin: 22px auto 0;
   padding: 0 16px;
-  display: flex; align-items: center; gap: 18px;
-  flex-wrap: wrap;
+  display: flex; align-items: center; justify-content: center; gap: 18px;
+  flex-wrap: wrap; text-align: center;
 }
 .sm-help img {
   width: 280px; max-width: 100%; height: auto; flex: none;
@@ -735,7 +748,10 @@ renderTotalizadorGlobal = () => {
       <div className="sm-page">
         <header className="sm-hero">
           <h1 className="sm-hero-title">Centro de Compras Calle 12</h1>
-          <p className="sm-hero-tag">Consultá y hace tu Pedido</p>
+          <div className="sm-hero-row">
+            <img className="sm-hero-img" src={laburantesImg} alt="SuperMarket" />
+            <p className="sm-hero-tag">Consultá y hace tu Pedido</p>
+          </div>
         </header>
 
         <main className="sm-search-card">
@@ -766,10 +782,9 @@ renderTotalizadorGlobal = () => {
         </main>
 
         <aside className="sm-help">
-          <img src={laburantesImg} alt="SuperMarket" />
           <p>
             Consultas por e-mail:<br />
-            <strong>soporte.supermarket@gmail.com</strong>
+            <strong>soporte.centro de comprasCalle12@gmail.com</strong>
           </p>
         </aside>
 
