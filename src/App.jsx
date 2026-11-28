@@ -49,13 +49,14 @@ button { -webkit-tap-highlight-color: transparent; }
 
 /* ---------- Portada ---------- */
 .sm-hero {
-  background: var(--hoja);
+  background: #4a5568;
   color: #fff;
-  padding: 44px 20px 92px;
+  padding: 36px 20px 92px;
   text-align: center;
   position: relative;
   overflow: hidden;
 }
+
 .sm-hero::after {
   content: "";
   position: absolute; inset: auto -10% -60px -10%;
@@ -72,6 +73,16 @@ button { -webkit-tap-highlight-color: transparent; }
   margin: 0;
   animation: sm-entrada .6s cubic-bezier(.2,.8,.2,1) both;
 }
+.sm-hero-logo {
+  display: block;
+  width: 340px;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 14px;
+  animation: sm-entrada .6s cubic-bezier(.2,.8,.2,1) both;
+}
+
 .sm-hero-tag {
   display: inline-block;
   margin: 18px 0 0;
@@ -707,8 +718,8 @@ renderTotalizadorGlobal = () => {
     return (
       <div className="sm-page">
         <header className="sm-hero">
-          <h1 className="sm-hero-title">SuperMarket</h1>
-          <p className="sm-hero-tag">Más cerca y más Barato</p>
+          <h1 className="sm-hero-title">Centro de Compras Calle 12</h1>
+          <p className="sm-hero-tag">Consultá y hace tu Pedido</p>
         </header>
 
         <main className="sm-search-card">
