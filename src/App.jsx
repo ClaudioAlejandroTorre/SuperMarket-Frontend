@@ -90,11 +90,12 @@ button { -webkit-tap-highlight-color: transparent; }
   margin-top: 18px;
 }
 .sm-hero-img {
-  width: clamp(84px, 22vw, 160px); height: auto; flex: none;
+  width: clamp(168px, 44vw, 320px); height: auto; flex: none;
   border-radius: 14px; object-fit: contain;
   box-shadow: 0 0 0 2px rgba(255,255,255,.35);
   animation: sm-entrada .6s .06s cubic-bezier(.2,.8,.2,1) both;
 }
+
 .sm-hero-row .sm-hero-tag { margin: 0; }
 
 .sm-hero-tag {
@@ -784,7 +785,7 @@ renderTotalizadorGlobal = () => {
         <aside className="sm-help">
           <p>
             Consultas por e-mail:<br />
-            <strong>soporte.centro de comprasCalle12@gmail.com</strong>
+            <strong>tienda.centro de comprasCalle12@gmail.com</strong>
           </p>
         </aside>
 
