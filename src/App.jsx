@@ -634,7 +634,7 @@ export default class App extends React.Component {
                 <div className="sm-line-side">
                   <div className="sm-qty-row">
                     <span className="sm-qty-badge" aria-label={`Cantidad pedida: ${p.cantidad}`}>
-                      {p.cantidad}<small>u.</small>
+                      {p.cantidad}<small>unidades</small>
                     </span>
                     <div className="sm-qty sm-qty--chico">
                       <button
