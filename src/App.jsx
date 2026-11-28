@@ -107,14 +107,16 @@ button { -webkit-tap-highlight-color: transparent; }
   margin: 22px auto 0;
   padding: 0 16px;
   display: flex; align-items: center; gap: 18px;
+  flex-wrap: wrap;
 }
 .sm-help img {
-  width: 92px; height: 138px; flex: none;
-  border-radius: 14px; object-fit: cover;
+  width: 280px; max-width: 100%; height: auto; flex: none;
+  border-radius: 14px; object-fit: contain;
   box-shadow: 0 0 0 1px var(--linea);
 }
 .sm-help p { margin: 0; color: var(--apagado); font-size: 14px; }
 .sm-help a, .sm-help strong { color: var(--hoja); font-weight: 700; }
+
 
 /* ---------- Barra superior ---------- */
 .sm-topbar {
