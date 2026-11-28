@@ -448,6 +448,12 @@ button { -webkit-tap-highlight-color: transparent; }
 .sm-line-sub { font-family: var(--display); font-weight: 800; font-size: 16px; }
 .sm-qty--chico .sm-qty-btn { width: 32px; height: 32px; font-size: 18px; }
 .sm-qty-num { min-width: 30px; text-align: center; font-weight: 800; font-size: 15px; }
+.sm-qty-row { display: flex; align-items: center; gap: 10px; }
+.sm-qty-badge {
+  font-family: var(--display); font-weight: 800; font-size: 18px;
+  color: var(--hoja-oscuro); white-space: nowrap; min-width: 36px; text-align: right;
+}
+.sm-qty-badge small { font-size: 13px; font-weight: 700; color: var(--apagado); margin-left: 2px; }
 .sm-sheet-foot { padding: 14px 20px 18px; border-top: 1px solid var(--linea); background: var(--papel); border-radius: 0 0 22px 22px; }
 .sm-sheet-total { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; font-weight: 600; color: var(--apagado); }
 .sm-sheet-total strong { font-family: var(--display); font-weight: 800; font-size: 28px; color: var(--tinta); }
@@ -626,22 +632,26 @@ export default class App extends React.Component {
                   </div>
                 </div>
                 <div className="sm-line-side">
-                  <div className="sm-qty sm-qty--chico">
-                    <button
-                      className="sm-qty-btn sm-qty-btn--menos"
-                      aria-label="Quitar una unidad"
-                      onClick={() => this.quitarUnidadCarrito(p)}
-                    >
-                      −
-                    </button>
-                    <span className="sm-qty-num">{p.cantidad}</span>
-                    <button
-                      className="sm-qty-btn sm-qty-btn--mas"
-                      aria-label="Agregar una unidad"
-                      onClick={() => this.agregarUnidadCarrito(p)}
-                    >
-                      +
-                    </button>
+                  <div className="sm-qty-row">
+                    <span className="sm-qty-badge" aria-label={`Cantidad pedida: ${p.cantidad}`}>
+                      {p.cantidad}<small>u.</small>
+                    </span>
+                    <div className="sm-qty sm-qty--chico">
+                      <button
+                        className="sm-qty-btn sm-qty-btn--menos"
+                        aria-label="Quitar una unidad"
+                        onClick={() => this.quitarUnidadCarrito(p)}
+                      >
+                        −
+                      </button>
+                      <button
+                        className="sm-qty-btn sm-qty-btn--mas"
+                        aria-label="Agregar una unidad"
+                        onClick={() => this.agregarUnidadCarrito(p)}
+                      >
+                        +
+                      </button>
+                    </div>
                   </div>
                   <div className="sm-line-sub">
                     $ {(p.precio * p.cantidad).toLocaleString("es-AR")}
