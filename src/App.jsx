@@ -1,5 +1,6 @@
 import React from "react";
 import Appi from "./Appi";
+import SelectorComercios from "./SelectorComercios";
 import SelectorOficios from "./SelectorOficios";
 import { API_URL } from "./config";
 import laburantesImg from "./assets/Laburantes.png";
@@ -205,6 +206,21 @@ button { -webkit-tap-highlight-color: transparent; }
   border-radius: 50%; animation: sm-giro .8s linear infinite;
 }
 @keyframes sm-giro { to { transform: rotate(360deg); } }
+
+/* ---------- Comercio elegido (SelectorComercios) ---------- */
+.sm-comercio-actual {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--hoja-claro); border-radius: 12px;
+  padding: 10px 14px; margin-bottom: 18px;
+}
+.sm-comercio-actual strong { color: var(--hoja-oscuro); font-family: var(--display); font-size: 18px; }
+.sm-comercio-cambiar {
+  background: var(--blanco); color: var(--hoja-oscuro);
+  border: 1.5px solid var(--hoja); border-radius: 999px;
+  padding: 6px 14px; font-weight: 700; font-size: 13px; cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.sm-comercio-cambiar:hover { background: var(--hoja); color: #fff; }
 
 /* ---------- Listado de productos (Appi) ---------- */
 .sm-list { max-width: 1120px; margin: 0 auto; padding: 8px 16px 0; }
@@ -438,7 +454,7 @@ export default class App extends React.Component {
   constructor(props) {
     super(props);
     this.state = {
-      latitud: null, longitud: null, value: "", otrabusqueda: false,
+      latitud: null, longitud: null, comercio: "", value: "", otrabusqueda: false,
       acceptedTerms: true, showTermsModal: false, mostrarOpi: false,
       trabajadorId: null, carrito: {}, mostrarCarrito: false,
     };
@@ -723,11 +739,30 @@ renderTotalizadorGlobal = () => {
         </header>
 
         <main className="sm-search-card">
-          <SelectorOficios
-            value={this.state.value} setValue={(val) => this.setState({ value: val })}
-            habilitado={true} otrabusqueda={this.state.otrabusqueda}
-            onUbicacionObtenida={this.guardarUbicacion} latitud={this.state.latitud} longitud={this.state.longitud}
-          />
+          {!this.state.comercio ? (
+            <SelectorComercios
+              value={this.state.comercio}
+              setValue={(c) => this.setState({ comercio: c })}
+              habilitado={true}
+            />
+          ) : (
+            <>
+              <div className="sm-comercio-actual">
+                <span>🏪 <strong>{this.state.comercio}</strong></span>
+                <button
+                  className="sm-comercio-cambiar"
+                  onClick={() => this.setState({ comercio: "", value: "" })}
+                >
+                  Cambiar
+                </button>
+              </div>
+              <SelectorOficios
+                value={this.state.value} setValue={(val) => this.setState({ value: val })}
+                habilitado={true} otrabusqueda={this.state.otrabusqueda}
+                onUbicacionObtenida={this.guardarUbicacion} latitud={this.state.latitud} longitud={this.state.longitud}
+              />
+            </>
+          )}
         </main>
 
         <aside className="sm-help">
