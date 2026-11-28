@@ -68,9 +68,9 @@ button { -webkit-tap-highlight-color: transparent; }
 .sm-hero-title {
   font-family: var(--display);
   font-weight: 800;
-  font-size: clamp(40px, 9vw, 76px);
+  font-size: clamp(28px, 6vw, 52px); /* Antes era: clamp(40px, 9vw, 76px) */
   letter-spacing: -0.03em;
-  line-height: 1;
+  line-height: 1.08; /* Un poco más de aire si ocupa 2 líneas */
   margin: 0;
   animation: sm-entrada .6s cubic-bezier(.2,.8,.2,1) both;
 }
@@ -105,8 +105,8 @@ button { -webkit-tap-highlight-color: transparent; }
   color: var(--tinta);
   font-family: var(--display);
   font-weight: 700;
-  font-size: clamp(16px, 3.4vw, 22px);
-  padding: 8px 18px 8px 26px;
+  font-size: clamp(13px, 2.6vw, 17px); /* Antes era: clamp(16px, 3.4vw, 22px) */
+  padding: 6px 14px 6px 22px; /* Padding ligeramente más compacto */
   clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%);
   transform: rotate(-2deg);
   animation: sm-entrada .6s .12s cubic-bezier(.2,.8,.2,1) both;
@@ -748,7 +748,7 @@ renderTotalizadorGlobal = () => {
     return (
       <div className="sm-page">
         <header className="sm-hero">
-          <h1 className="sm-hero-title">Centro de Compras Calle 12</h1>
+          <h1 className="sm-hero-title">Tienda Virtual del Centro de Compras Calle 12</h1>
           <div className="sm-hero-row">
             <img className="sm-hero-img" src={laburantesImg} alt="SuperMarket" />
             <p className="sm-hero-tag">Consultá y hace tu Pedido</p>
