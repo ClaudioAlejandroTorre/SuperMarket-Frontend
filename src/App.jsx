@@ -19,12 +19,12 @@ const GLOBAL_CSS = `
   --hoja: #0f5b34;
   --hoja-oscuro: #093b22;
   --hoja-claro: #e4f1e8;
-  --tinta: #000c06;
+  --tinta: #12201a;
   --apagado: #5d6e64;
   --papel: #f5f8f4;
   --blanco: #ffffff;
   --linea: #dde6df;
-  --etiqueta: #f37ec6;
+  --etiqueta: #ffd43b;
   --tomate: #e8442e;
   --tomate-oscuro: #c9341f;
   --wa: #25d366;
@@ -408,6 +408,15 @@ button { -webkit-tap-highlight-color: transparent; }
   line-height: 1.2;
 }
 
+/* ---------- Aviso: el pago se hace en el comercio ---------- */
+.sm-pago-aviso {
+  display: flex; align-items: flex-start; gap: 8px;
+  background: var(--hoja-claro); color: var(--hoja-oscuro);
+  border-radius: 10px; padding: 10px 12px;
+  margin: 0 0 12px; font-size: 13px; font-weight: 600; line-height: 1.4;
+}
+.sm-pago-aviso--suelto { margin: 16px 0 0; }
+
 /* ---------- Aviso al cambiar de comercio ---------- */
 .sm-aviso-texto { margin: 0; padding: 0 20px 6px; line-height: 1.45; color: var(--tinta); }
 .sm-aviso-texto strong { color: var(--hoja-oscuro); }
@@ -645,7 +654,8 @@ export default class App extends React.Component {
         lineas + "\n\n" +
         "*Total: $ " + total.toLocaleString("es-AR") + "*\n\n" +
         "Se te informará por WhatsApp cuando podes retirar tu pedido. " +
-        "Respondé ahora la Forma de Pago y tu número de DNI. Gracias";
+        "El pago se realiza personalmente al retirar el pedido en el comercio. " +
+        "Por favor, no hagas transferencias previas. Gracias";
 
       // Registrar contacto
       this.registrarTrackingPedido(
@@ -727,6 +737,10 @@ export default class App extends React.Component {
               <span>Total</span>
               <strong>$ {total.toLocaleString("es-AR")}</strong>
             </div>
+            <p className="sm-pago-aviso">
+              <span aria-hidden="true">💵</span>
+              <span>Pagás en el comercio al retirar tu pedido. No transfieras dinero por adelantado.</span>
+            </p>
             <div className="sm-sheet-btns">
               <button className="sm-cart-order" onClick={this.pedirPorWhatsapp}>
                 💬 Pedir por WhatsApp
@@ -828,11 +842,17 @@ renderTotalizadorGlobal = () => {
 
         <main className="sm-search-card">
           {!this.state.comercio ? (
-            <SelectorComercios
-              value={this.state.comercio}
-              setValue={(c) => this.setState({ comercio: c })}
-              habilitado={true}
-            />
+            <>
+              <SelectorComercios
+                value={this.state.comercio}
+                setValue={(c) => this.setState({ comercio: c })}
+                habilitado={true}
+              />
+              <p className="sm-pago-aviso sm-pago-aviso--suelto">
+                <span aria-hidden="true">💵</span>
+                <span>El pago se realiza personalmente en el comercio, al retirar tu pedido.</span>
+              </p>
+            </>
           ) : (
             <>
               <div className="sm-comercio-actual">
