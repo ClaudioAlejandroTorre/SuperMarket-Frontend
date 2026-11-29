@@ -408,6 +408,11 @@ button { -webkit-tap-highlight-color: transparent; }
   line-height: 1.2;
 }
 
+/* ---------- Aviso al cambiar de comercio ---------- */
+.sm-aviso-texto { margin: 0; padding: 0 20px 6px; line-height: 1.45; color: var(--tinta); }
+.sm-aviso-texto strong { color: var(--hoja-oscuro); }
+.sm-aviso-btns { padding: 14px 20px 18px; }
+
 /* ---------- Detalle del carrito ---------- */
 .sm-sheet-overlay {
   position: fixed; inset: 0; z-index: 1000;
@@ -477,6 +482,7 @@ export default class App extends React.Component {
       latitud: null, longitud: null, comercio: "", value: "", otrabusqueda: false,
       acceptedTerms: true, showTermsModal: false, mostrarOpi: false,
       trabajadorId: null, carrito: {}, mostrarCarrito: false,
+      pedidoPendiente: false, mostrarAvisoCambio: false,
     };
   }
 
@@ -518,13 +524,67 @@ export default class App extends React.Component {
         delete nuevoCarrito[key];
       }
       if (Object.keys(nuevoCarrito).length === 0) {
-        return { carrito: nuevoCarrito, mostrarCarrito: false };
+        return { carrito: nuevoCarrito, mostrarCarrito: false, pedidoPendiente: false };
       }
       return { carrito: nuevoCarrito };
     });
   };
 
-  vaciarCarrito = () => this.setState({ carrito: {}, mostrarCarrito: false });
+  vaciarCarrito = () => this.setState({ carrito: {}, mostrarCarrito: false, pedidoPendiente: false });
+
+  // ---- Cambio de comercio con aviso de pedido pendiente ----
+  solicitarCambioComercio = () => {
+    const hayPedido =
+      this.state.pedidoPendiente && Object.keys(this.state.carrito).length > 0;
+    if (hayPedido) {
+      this.setState({ mostrarAvisoCambio: true });
+    } else {
+      this.setState({ comercio: "", value: "" });
+    }
+  };
+
+  confirmarCambioComercio = () =>
+    this.setState({
+      comercio: "", value: "",
+      carrito: {}, pedidoPendiente: false,
+      mostrarCarrito: false, mostrarAvisoCambio: false,
+    });
+
+  cancelarCambioComercio = () => this.setState({ mostrarAvisoCambio: false });
+
+  renderAvisoCambioComercio = () => {
+    if (!this.state.mostrarAvisoCambio) return null;
+    return (
+      <div className="sm-sheet-overlay" onClick={this.cancelarCambioComercio}>
+        <div
+          className="sm-sheet"
+          role="alertdialog"
+          aria-modal="true"
+          aria-label="Pedido pendiente"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="sm-sheet-head">
+            <h2 className="sm-sheet-title">Pedido pendiente</h2>
+            <button className="sm-sheet-close" onClick={this.cancelarCambioComercio} aria-label="Cerrar">✕</button>
+          </div>
+          <p className="sm-aviso-texto">
+            Tenés un pedido pendiente en <strong>{this.state.comercio}</strong>.
+            Si cambiás de comercio, ese pedido se va a borrar. ¿Querés continuar?
+          </p>
+          <div className="sm-aviso-btns">
+            <div className="sm-sheet-btns">
+              <button className="sm-cart-order" onClick={this.cancelarCambioComercio}>
+                Quedarme en {this.state.comercio}
+              </button>
+              <button className="sm-sheet-clear" onClick={this.confirmarCambioComercio}>
+                Cambiar
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   obtenerResumenCarrito = () => {
     const items = Object.values(this.state.carrito);
@@ -598,6 +658,7 @@ export default class App extends React.Component {
         `https://wa.me/${tel}?text=${encodeURIComponent(texto)}`;
 
       window.open(urlWa, "_blank");
+      this.setState({ pedidoPendiente: true });
     } catch (err) {
       alert("Error al abrir WhatsApp: " + err.message);
     }
@@ -778,7 +839,7 @@ renderTotalizadorGlobal = () => {
                 <span>🏪 <strong>{this.state.comercio}</strong></span>
                 <button
                   className="sm-comercio-cambiar"
-                  onClick={() => this.setState({ comercio: "", value: "" })}
+                  onClick={this.solicitarCambioComercio}
                 >
                   Cambiar
                 </button>
@@ -809,6 +870,7 @@ renderTotalizadorGlobal = () => {
       <>
         <style>{GLOBAL_CSS}</style>
         {this.renderVista()}
+        {this.renderAvisoCambioComercio()}
       </>
     );
   }
