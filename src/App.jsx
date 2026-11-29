@@ -19,7 +19,7 @@ const GLOBAL_CSS = `
   --hoja: #0f5b34;
   --hoja-oscuro: #093b22;
   --hoja-claro: #e4f1e8;
-  --tinta: #f5fbf8;
+  --tinta: #000c06;
   --apagado: #5d6e64;
   --papel: #f5f8f4;
   --blanco: #ffffff;
