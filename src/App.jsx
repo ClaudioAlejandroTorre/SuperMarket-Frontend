@@ -24,7 +24,7 @@ const GLOBAL_CSS = `
   --papel: #f5f8f4;
   --blanco: #ffffff;
   --linea: #dde6df;
-  --etiqueta: #ef96cd;
+  --etiqueta: #ec1e9d;
   --tomate: #e8442e;
   --tomate-oscuro: #c9341f;
   --wa: #25d366;
