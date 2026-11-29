@@ -10,6 +10,7 @@ export default class SelectorOficios extends React.Component {
     super(props);
     this.timerBusqueda = null;
     this.controladorFetch = null;
+    this.inputRef = React.createRef();
 
     this.state = {
       latitud: null,
@@ -105,10 +106,15 @@ export default class SelectorOficios extends React.Component {
           str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
         const filtrados = lista.filter(
-          (o) => typeof o === "string" && quitarTildes(o).includes(quitarTildes(filtroLimpio))
+          (o) => typeof o === "string" && quitarTildes(o).startsWith(quitarTildes(filtroLimpio))
         );
 
-        this.setState({ oficiosFiltrados: filtrados, cargando: false });
+        this.setState({ oficiosFiltrados: filtrados, cargando: false }, () => {
+          // Se cierra el teclado para que no tape los productos
+          if (filtrados.length > 0 && this.inputRef.current) {
+            this.inputRef.current.blur();
+          }
+        });
       } catch (error) {
         if (error.name !== "AbortError") {
           console.log("Error al buscar oficios:", error);
@@ -146,7 +152,7 @@ export default class SelectorOficios extends React.Component {
 
     return (
       <div>
-        <h3 className="sm-sel-title">📌 Elegí el Producto que buscás</h3>
+        <h3 className="sm-sel-title">📌 Elegí el Comercio y el Producto que buscás</h3>
 
         <div className="sm-input-wrap">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -155,6 +161,7 @@ export default class SelectorOficios extends React.Component {
           </svg>
           <input
             type="text"
+            ref={this.inputRef}
             className="sm-input"
             placeholder="Tecleá su primer letra"
             value={filtro}
