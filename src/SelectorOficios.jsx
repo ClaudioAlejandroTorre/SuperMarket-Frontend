@@ -156,7 +156,7 @@ export default class SelectorOficios extends React.Component {
 
     return (
       <div>
-        <h3 className="sm-sel-title">📌 Elegí el Comercio y el Producto que buscás</h3>
+        <h3 className="sm-sel-title">📌 Elegí el Producto que estás buscando</h3>
 
         <div className="sm-input-wrap">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -177,7 +177,7 @@ export default class SelectorOficios extends React.Component {
 
         {!cargando && filtro.trim() !== "" && oficiosFiltrados.length === 0 && (
           <p className="sm-status sm-status--muted">
-            (No hay oficios que comiencen con "{filtro.trim().toUpperCase()}")
+            (No hay productos que comiencen con "{filtro.trim().toUpperCase()}")
           </p>
         )}
 
