@@ -49,7 +49,13 @@ export default class Appi extends React.Component {
     const query = this.props.tieneAcceso?.trim();
 
     try {
-      const res = await fetch(`${API_URL}/Listo_trabajadoresPorServicio/${encodeURIComponent(query)}`);
+      // Con comercio elegido: productos y precios de ESE comercio (endpoint nuevo).
+      // Sin comercio: endpoint anterior.
+      const { comercioId } = this.props;
+      const url = comercioId != null
+        ? `${API_URL}/comercios/${comercioId}/productos/${encodeURIComponent(query)}`
+        : `${API_URL}/Listo_trabajadoresPorServicio/${encodeURIComponent(query)}`;
+      const res = await fetch(url);
       const data = await res.json();
       const lista = data.trabajadores || [];
 

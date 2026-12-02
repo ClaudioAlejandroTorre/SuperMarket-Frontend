@@ -92,7 +92,11 @@ export default class SelectorOficios extends React.Component {
       this.setState({ cargando: true });
 
       try {
-        const url = `${API_URL}/Servicios/?q=${encodeURIComponent(filtroLimpio)}`;
+        // Con comercio elegido: solo los rubros que ese comercio vende
+        const { comercioId } = this.props;
+        const url = comercioId != null
+          ? `${API_URL}/comercios/${comercioId}/servicios/?q=${encodeURIComponent(filtroLimpio)}`
+          : `${API_URL}/Servicios/?q=${encodeURIComponent(filtroLimpio)}`;
         const respuesta = await fetch(url, {
           signal: this.controladorFetch.signal,
         });
@@ -152,7 +156,7 @@ export default class SelectorOficios extends React.Component {
 
     return (
       <div>
-        <h3 className="sm-sel-title">📌 Elegí el Producto que buscás</h3>
+        <h3 className="sm-sel-title">📌 Elegí el Comercio y el Producto que buscás</h3>
 
         <div className="sm-input-wrap">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

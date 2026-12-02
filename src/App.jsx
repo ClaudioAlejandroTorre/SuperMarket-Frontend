@@ -488,7 +488,7 @@ export default class App extends React.Component {
   constructor(props) {
     super(props);
     this.state = {
-      latitud: null, longitud: null, comercio: "", value: "", otrabusqueda: false,
+      latitud: null, longitud: null, comercio: null, value: "", otrabusqueda: false,
       acceptedTerms: true, showTermsModal: false, mostrarOpi: false,
       trabajadorId: null, carrito: {}, mostrarCarrito: false,
       pedidoPendiente: false, mostrarAvisoCambio: false,
@@ -548,13 +548,18 @@ export default class App extends React.Component {
     if (hayPedido) {
       this.setState({ mostrarAvisoCambio: true });
     } else {
-      this.setState({ comercio: "", value: "" });
+      // Sin pedido pendiente: se cambia de comercio y el carrito se vacía,
+      // porque los productos y precios son propios de cada comercio.
+      this.setState({
+        comercio: null, value: "",
+        carrito: {}, pedidoPendiente: false, mostrarCarrito: false,
+      });
     }
   };
 
   confirmarCambioComercio = () =>
     this.setState({
-      comercio: "", value: "",
+      comercio: null, value: "",
       carrito: {}, pedidoPendiente: false,
       mostrarCarrito: false, mostrarAvisoCambio: false,
     });
@@ -577,13 +582,13 @@ export default class App extends React.Component {
             <button className="sm-sheet-close" onClick={this.cancelarCambioComercio} aria-label="Cerrar">✕</button>
           </div>
           <p className="sm-aviso-texto">
-            Tenés un pedido pendiente en <strong>{this.state.comercio}</strong>.
+            Tenés un pedido pendiente en <strong>{this.state.comercio?.nombre}</strong>.
             Si cambiás de comercio, ese pedido se va a borrar. ¿Querés continuar?
           </p>
           <div className="sm-aviso-btns">
             <div className="sm-sheet-btns">
               <button className="sm-cart-order" onClick={this.cancelarCambioComercio}>
-                Quedarme en {this.state.comercio}
+                Quedarme en {this.state.comercio?.nombre}
               </button>
               <button className="sm-sheet-clear" onClick={this.confirmarCambioComercio}>
                 Cambiar
@@ -604,7 +609,7 @@ export default class App extends React.Component {
 
   registrarTrackingPedido = async (wasap, dni) => {
     try {
-      const combinedId = `${this.getWebDeviceId()}-NAVEGADOR-${wasap}-CONTACTO:${dni}`;
+      const combinedId = `${this.getWebDeviceId()}-NAVEGADOR-${wasap}`;
       await fetch(`${API_URL}/tracking/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -612,6 +617,7 @@ export default class App extends React.Component {
           latitud: parseFloat(this.state.latitud || 0),
           longitud: parseFloat(this.state.longitud || 0),
           id_android: combinedId,
+          comercio_id: this.state.comercio?.id ?? null,
         }),
       });
     } catch (e) { console.log("Error tracking:", e); }
@@ -820,6 +826,7 @@ renderTotalizadorGlobal = () => {
           </div>
 
           <Appi
+            comercioId={this.state.comercio?.id}
             tieneAcceso={this.state.value} userLatitud={this.state.latitud} userLongitud={this.state.longitud}
             carrito={this.state.carrito} onAgregarUnidad={this.agregarUnidadCarrito}
             onQuitarUnidad={this.quitarUnidadCarrito}
@@ -856,7 +863,7 @@ renderTotalizadorGlobal = () => {
           ) : (
             <>
               <div className="sm-comercio-actual">
-                <span>🏪 <strong>{this.state.comercio}</strong></span>
+                <span>🏪 <strong>{this.state.comercio?.nombre}</strong></span>
                 <button
                   className="sm-comercio-cambiar"
                   onClick={this.solicitarCambioComercio}
@@ -865,6 +872,7 @@ renderTotalizadorGlobal = () => {
                 </button>
               </div>
               <SelectorOficios
+                comercioId={this.state.comercio?.id}
                 value={this.state.value} setValue={(val) => this.setState({ value: val })}
                 habilitado={true} otrabusqueda={this.state.otrabusqueda}
                 onUbicacionObtenida={this.guardarUbicacion} latitud={this.state.latitud} longitud={this.state.longitud}
