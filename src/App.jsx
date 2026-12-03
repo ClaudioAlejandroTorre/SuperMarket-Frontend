@@ -2,6 +2,7 @@ import React from "react";
 import Appi from "./Appi";
 import SelectorComercios from "./SelectorComercios";
 import SelectorOficios from "./SelectorOficios";
+import Propietario from "./Propietario";
 import { API_URL } from "./config";
 import laburantesImg from "./assets/Laburantes.png";
 import Opi from "./Opi"; // Ajusta la ruta si está en otra carpeta, ej: './components/Opi'
@@ -893,12 +894,30 @@ renderTotalizadorGlobal = () => {
     );
   }
 
+  // Panel del comercio: se abre con  https://TU-WEB/#propietario
+  componentDidMount() {
+    window.addEventListener("hashchange", this.alCambiarHash);
+  }
+
+  componentWillUnmount() {
+    window.removeEventListener("hashchange", this.alCambiarHash);
+  }
+
+  alCambiarHash = () => this.forceUpdate();
+
   render() {
+    const esPropietario = window.location.hash === "#propietario";
     return (
       <>
         <style>{GLOBAL_CSS}</style>
-        {this.renderVista()}
-        {this.renderAvisoCambioComercio()}
+        {esPropietario ? (
+          <Propietario />
+        ) : (
+          <>
+            {this.renderVista()}
+            {this.renderAvisoCambioComercio()}
+          </>
+        )}
       </>
     );
   }
