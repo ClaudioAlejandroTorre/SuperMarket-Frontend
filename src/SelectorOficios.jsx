@@ -5,32 +5,12 @@ import { API_URL } from "./config";
 
 let ubicacionYaVerificada = false;
 
-// Palabras que no cuentan al buscar (por ejemplo, la "y" de "Cafés, Tés y Yerbas")
-const CONECTORES = new Set([
-  "y", "e", "o", "u", "de", "del", "la", "las", "el", "los", "con", "para", "en", "a", "al", "por", "sin",
-]);
-
-const quitarTildes = (str) =>
-  str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-
-// Un rubro coincide si el texto tecleado es el comienzo del rubro
-// o el comienzo de cualquiera de sus palabras (sin contar los conectores).
-const coincideRubro = (rubro, textoTecleado) => {
-  const titulo = quitarTildes(rubro);
-  const buscado = quitarTildes(textoTecleado);
-  if (titulo.startsWith(buscado)) return true;
-  return titulo
-    .split(/[^a-z0-9]+/)
-    .filter((palabra) => palabra && !CONECTORES.has(palabra))
-    .some((palabra) => palabra.startsWith(buscado));
-};
-
 export default class SelectorOficios extends React.Component {
   constructor(props) {
     super(props);
     this.timerBusqueda = null;
     this.controladorFetch = null;
-    this.inputRef = React.createRef();
+    this.reconocimientoVoz = null;
 
     this.state = {
       latitud: null,
@@ -38,8 +18,8 @@ export default class SelectorOficios extends React.Component {
       permiso: null,
       filtro: "",
       oficiosFiltrados: [],
-      detalles: {},
       cargando: false,
+      escuchando: false,
     };
   }
 
@@ -64,7 +44,61 @@ export default class SelectorOficios extends React.Component {
   componentWillUnmount() {
     if (this.timerBusqueda) clearTimeout(this.timerBusqueda);
     if (this.controladorFetch) this.controladorFetch.abort();
+    if (this.reconocimientoVoz) this.reconocimientoVoz.stop();
   }
+
+  handleVoz = () => {
+    // Chrome y Edge ofrecen reconocimiento de voz mediante esta API.
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      alert("Tu navegador no permite búsquedas por voz. Probá con Chrome o Edge.");
+      return;
+    }
+
+    // Si ya está escuchando, el mismo botón permite detenerlo.
+    if (this.state.escuchando && this.reconocimientoVoz) {
+      this.reconocimientoVoz.stop();
+      return;
+    }
+
+    const reconocimiento = new SpeechRecognition();
+    this.reconocimientoVoz = reconocimiento;
+    reconocimiento.lang = "es-AR";
+    reconocimiento.interimResults = false;
+    reconocimiento.maxAlternatives = 1;
+
+    reconocimiento.onstart = () => this.setState({ escuchando: true });
+
+    reconocimiento.onresult = (event) => {
+      const texto = event.results[0][0].transcript.trim();
+      if (texto) {
+        // Reutiliza exactamente la búsqueda que funciona al escribir.
+        this.handleFiltro({ target: { value: texto } });
+      }
+    };
+
+    reconocimiento.onerror = (event) => {
+      this.setState({ escuchando: false });
+      if (event.error !== "no-speech" && event.error !== "aborted") {
+        alert("No se pudo reconocer la voz. Revisá el permiso del micrófono e intentá nuevamente.");
+      }
+    };
+
+    reconocimiento.onend = () => {
+      this.setState({ escuchando: false });
+      this.reconocimientoVoz = null;
+    };
+
+    try {
+      reconocimiento.start();
+    } catch (error) {
+      this.setState({ escuchando: false });
+      this.reconocimientoVoz = null;
+      alert("No se pudo iniciar el micrófono. Intentá nuevamente.");
+    }
+  };
 
   obtenerLocalidadDesdeNavegador = () => {
     if (!("geolocation" in navigator)) {
@@ -102,7 +136,7 @@ export default class SelectorOficios extends React.Component {
 
     if (filtroLimpio === "") {
       if (this.controladorFetch) this.controladorFetch.abort();
-      this.setState({ oficiosFiltrados: [], detalles: {}, cargando: false });
+      this.setState({ oficiosFiltrados: [], cargando: false });
       return;
     }
 
@@ -113,11 +147,7 @@ export default class SelectorOficios extends React.Component {
       this.setState({ cargando: true });
 
       try {
-        // Con comercio elegido: solo los rubros que ese comercio vende
-        const { comercioId } = this.props;
-        const url = comercioId != null
-          ? `${API_URL}/comercios/${comercioId}/servicios/?q=${encodeURIComponent(filtroLimpio)}`
-          : `${API_URL}/Servicios/?q=${encodeURIComponent(filtroLimpio)}`;
+        const url = `${API_URL}/Servicios/?q=${encodeURIComponent(filtroLimpio)}`;
         const respuesta = await fetch(url, {
           signal: this.controladorFetch.signal,
         });
@@ -127,19 +157,14 @@ export default class SelectorOficios extends React.Component {
         const datos = await respuesta.json();
         const lista = datos.RegLog || [];
 
-        // Con comercio: el servidor ya busca en rubros y productos. Sin comercio
-        // (endpoint anterior) se filtra acá por las palabras del rubro.
-        const filtrados = comercioId != null
-          ? lista.filter((o) => typeof o === "string")
-          : lista.filter((o) => typeof o === "string" && coincideRubro(o, filtroLimpio));
-        const detalles = comercioId != null ? datos.detalle || {} : {};
+        const quitarTildes = (str) =>
+          str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-        this.setState({ oficiosFiltrados: filtrados, detalles, cargando: false }, () => {
-          // Se cierra el teclado para que no tape los productos
-          if (filtrados.length > 0 && this.inputRef.current) {
-            this.inputRef.current.blur();
-          }
-        });
+        const filtrados = lista.filter(
+          (o) => typeof o === "string" && quitarTildes(o).includes(quitarTildes(filtroLimpio))
+        );
+
+        this.setState({ oficiosFiltrados: filtrados, cargando: false });
       } catch (error) {
         if (error.name !== "AbortError") {
           console.log("Error al buscar oficios:", error);
@@ -150,7 +175,7 @@ export default class SelectorOficios extends React.Component {
   };
 
   render() {
-    const { permiso, oficiosFiltrados, detalles, filtro, cargando } = this.state;
+    const { permiso, oficiosFiltrados, filtro, cargando, escuchando } = this.state;
     const { value, setValue, habilitado } = this.props;
 
     if (permiso === false) {
@@ -177,7 +202,7 @@ export default class SelectorOficios extends React.Component {
 
     return (
       <div>
-        <h3 className="sm-sel-title">📌 Elegí el Producto que estás buscando</h3>
+        <h3 className="sm-sel-title">📌 Elegí el Producto que buscás</h3>
 
         <div className="sm-input-wrap">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -186,19 +211,41 @@ export default class SelectorOficios extends React.Component {
           </svg>
           <input
             type="text"
-            ref={this.inputRef}
             className="sm-input"
-            placeholder="Tecleá su primer letra"
+            placeholder="Escribí o buscá por voz"
             value={filtro}
             onChange={this.handleFiltro}
           />
+          <button
+            type="button"
+            onClick={this.handleVoz}
+            aria-label={escuchando ? "Detener búsqueda por voz" : "Buscar producto por voz"}
+            title={escuchando ? "Detener" : "Buscar por voz"}
+            style={{
+              border: "none",
+              background: escuchando ? "#d93025" : "#1769aa",
+              color: "white",
+              borderRadius: "10px",
+              minWidth: "44px",
+              height: "44px",
+              marginLeft: "8px",
+              cursor: "pointer",
+              fontSize: "21px",
+              flexShrink: 0,
+            }}
+          >
+            {escuchando ? "■" : "🎙️"}
+          </button>
         </div>
+        {escuchando && (
+          <p className="sm-status" role="status">Escuchando... hablá ahora</p>
+        )}
 
         {cargando && <p className="sm-status">Buscando...</p>}
 
         {!cargando && filtro.trim() !== "" && oficiosFiltrados.length === 0 && (
           <p className="sm-status sm-status--muted">
-            (No encontramos productos que coincidan con "{filtro.trim().toUpperCase()}")
+            (No hay oficios que comiencen con "{filtro.trim().toUpperCase()}")
           </p>
         )}
 
@@ -210,14 +257,7 @@ export default class SelectorOficios extends React.Component {
               onClick={() => habilitado && setValue(item)}
               disabled={!habilitado}
             >
-              <span style={{ textAlign: "left" }}>
-                {item}
-                {detalles[item] && (
-                  <small style={{ display: "block", fontSize: 12, fontWeight: 500, opacity: 0.7, marginTop: 2 }}>
-                    {detalles[item]}
-                  </small>
-                )}
-              </span>
+              {item}
               <span aria-hidden="true">›</span>
             </button>
           ))}
