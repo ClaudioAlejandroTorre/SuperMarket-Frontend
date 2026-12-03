@@ -2,56 +2,80 @@ import React, { useState, useEffect } from "react";
 import { API_URL } from "./config";
 
 // Los estilos están en la hoja global que inyecta App.jsx (clases "sm-...").
+// Las opiniones son sobre el COMERCIO (no sobre un producto).
 
-export default function Opi({ trabajadorId, onVolver }) {
+export default function Opi({ comercioId, comercioNombre, onVolver }) {
   const [opiniones, setOpiniones] = useState([]);
+  const [cargando, setCargando] = useState(true);
   const [comentario, setComentario] = useState("");
   const [calificacion, setCalificacion] = useState("");
   const [mostrarFormulario, setMostrarFormulario] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+
+  const cargarOpiniones = async () => {
+    try {
+      const res = await fetch(`${API_URL}/comercios/${comercioId}/opiniones`);
+      const data = await res.json();
+      setOpiniones(Array.isArray(data) ? data : []); // el servidor las entrega de la más nueva a la más vieja
+    } catch (err) {
+      console.error("Error al cargar opiniones:", err);
+    } finally {
+      setCargando(false);
+    }
+  };
 
   useEffect(() => {
-    fetch(`${API_URL}/opiniones_por_trabajador/${trabajadorId}`)
-      .then((res) => res.json())
-      .then((data) => setOpiniones(Array.isArray(data) ? data.reverse() : []))
-      .catch((err) => console.error("Error al cargar opiniones:", err));
-  }, [trabajadorId]);
+    setCargando(true);
+    cargarOpiniones();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [comercioId]);
 
   const enviarOpinion = async () => {
-    if (!comentario || !calificacion) {
+    const nota = parseInt(calificacion, 10);
+    if (!comentario.trim() || Number.isNaN(nota)) {
       alert("Complete todos los campos");
       return;
     }
+    if (nota < 0 || nota > 10) {
+      alert("La calificación debe estar entre 0 y 10");
+      return;
+    }
 
+    setEnviando(true);
     try {
-      const res = await fetch(`${API_URL}/opiniones/${trabajadorId}`, {
+      const res = await fetch(`${API_URL}/comercios/${comercioId}/opiniones`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          comentario,
-          calificacion: parseInt(calificacion, 10),
-        }),
+        body: JSON.stringify({ comentario: comentario.trim(), calificacion: nota }),
       });
 
       if (res.ok) {
-        const nuevas = await fetch(`${API_URL}/opiniones_por_trabajador/${trabajadorId}`)
-          .then((r) => r.json())
-          .catch((err) => {
-            console.error("Error al actualizar opiniones:", err);
-          });
-
-        setOpiniones(Array.isArray(nuevas) ? nuevas.reverse() : []);
+        await cargarOpiniones();
         setComentario("");
         setCalificacion("");
         setMostrarFormulario(false);
       } else {
-        const err = await res.text();
-        alert("Error al registrar la opinión: " + err);
+        let detalle = "";
+        try {
+          const err = await res.json();
+          detalle = typeof err.detail === "string" ? err.detail : "";
+        } catch (e) {
+          /* sin cuerpo */
+        }
+        alert("Error al registrar la opinión" + (detalle ? ": " + detalle : ""));
       }
     } catch (error) {
       console.error(error);
       alert("Fallo de red");
+    } finally {
+      setEnviando(false);
     }
   };
+
+  const promedio =
+    opiniones.length > 0
+      ? (opiniones.reduce((acc, op) => acc + (Number(op.calificacion) || 0), 0) / opiniones.length).toFixed(1)
+      : null;
 
   return (
     <div className="sm-opi">
@@ -68,8 +92,9 @@ export default function Opi({ trabajadorId, onVolver }) {
         <div className="sm-form">
           <textarea
             className="sm-input sm-input--plain sm-textarea"
-            placeholder="Comentario"
+            placeholder={comercioNombre ? `Tu opinión sobre ${comercioNombre}` : "Comentario"}
             value={comentario}
+            maxLength={500}
             onChange={(e) => setComentario(e.target.value)}
             rows={3}
           />
@@ -82,8 +107,8 @@ export default function Opi({ trabajadorId, onVolver }) {
             value={calificacion}
             onChange={(e) => setCalificacion(e.target.value)}
           />
-          <button onClick={enviarOpinion} className="sm-btn sm-btn--full">
-            Enviar Opinión
+          <button onClick={enviarOpinion} disabled={enviando} className="sm-btn sm-btn--full">
+            {enviando ? "Enviando..." : "Enviar Opinión"}
           </button>
         </div>
       ) : (
@@ -96,24 +121,29 @@ export default function Opi({ trabajadorId, onVolver }) {
         </button>
       )}
 
-      {opiniones.length === 0 ? (
+      {promedio !== null && (
+        <p style={{ fontWeight: 700, margin: "0 0 12px" }}>
+          Calificación promedio: {promedio} · {opiniones.length}{" "}
+          {opiniones.length === 1 ? "opinión" : "opiniones"}
+        </p>
+      )}
+
+      {cargando ? (
+        <p className="sm-opi-empty">Cargando opiniones...</p>
+      ) : opiniones.length === 0 ? (
         <p className="sm-opi-empty">Aún no hay opiniones registradas.</p>
       ) : (
-        opiniones
-          .slice()
-          .reverse()
-          .map((op, index) => (
-            <div key={index} className="sm-opinion">
-              <p className="sm-opinion-text">"{op.comentario}"</p>
-              <div className="sm-opinion-meta">
-                <span className="sm-rating">Calificación: {op.calificacion}</span>
-                <span className="sm-fecha">
-                  Fecha:{" "}
-                  {op.fecha ? op.fecha.split("T")[0].split("-").reverse().join("/") : "N/D"}
-                </span>
-              </div>
+        opiniones.map((op) => (
+          <div key={op.id} className="sm-opinion">
+            <p className="sm-opinion-text">"{op.comentario}"</p>
+            <div className="sm-opinion-meta">
+              <span className="sm-rating">Calificación: {op.calificacion}</span>
+              <span className="sm-fecha">
+                Fecha: {op.fecha ? op.fecha.split("T")[0].split("-").reverse().join("/") : "N/D"}
+              </span>
             </div>
-          ))
+          </div>
+        ))
       )}
     </div>
   );

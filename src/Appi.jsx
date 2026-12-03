@@ -185,7 +185,7 @@ export default class Appi extends React.Component {
             )}
 
             <button className="sm-link" onClick={() => this.props.onVerOpiniones(item.idt)}>
-              💬 Ver opiniones
+              💬 Opiniones del comercio
             </button>
           </div>
         </div>

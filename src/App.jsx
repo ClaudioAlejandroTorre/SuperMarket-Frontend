@@ -492,7 +492,7 @@ export default class App extends React.Component {
       latitud: null, longitud: null, comercio: null, value: "", otrabusqueda: false,
       acceptedTerms: true, showTermsModal: false, mostrarOpi: false,
       trabajadorId: null, carrito: {}, mostrarCarrito: false,
-      pedidoPendiente: false, mostrarAvisoCambio: false,
+      pedidoPendiente: false, mostrarAvisoCambio: false, enviandoPedido: false,
     };
   }
 
@@ -626,58 +626,67 @@ export default class App extends React.Component {
 
   guardarUbicacion = (lat, lon) => this.setState({ latitud: lat, longitud: lon });
 
-  pedirPorWhatsapp = () => {
+  pedirPorWhatsapp = async () => {
+    if (this.state.enviandoPedido) return;
+    const { items } = this.obtenerResumenCarrito();
+    const comercio = this.state.comercio;
+    if (!comercio || items.length === 0) {
+      alert("Elegí un comercio y agregá productos al carrito.");
+      return;
+    }
+
+    // La pestaña de WhatsApp se abre ya mismo: si se abriera después de esperar
+    // la respuesta del servidor, el navegador podría bloquearla.
+    const ventana = window.open("", "_blank");
+    this.setState({ enviandoPedido: true });
+
     try {
-      const { items, total } = this.obtenerResumenCarrito();
-      const primerProducto = items[0];
+      // El servidor registra el pedido, calcula el total con sus precios y devuelve el número
+      const respuesta = await fetch(`${API_URL}/pedidos/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          comercio_id: comercio.id,
+          id_android: `${this.getWebDeviceId()}-NAVEGADOR`,
+          latitud: parseFloat(this.state.latitud || 0),
+          longitud: parseFloat(this.state.longitud || 0),
+          items: items.map((p) => ({ trabajador_id: p.idt, cantidad: p.cantidad })),
+        }),
+      });
 
-      let tel = String(
-        primerProducto?.whatsapp || primerProducto?.wsapp || ""
-      ).replace(/[^0-9]/g, "");
-
-      if (!tel) {
-        alert("No se encontró teléfono del comercio.");
-        return;
+      let datos = null;
+      try { datos = await respuesta.json(); } catch (e) { /* sin cuerpo */ }
+      if (!respuesta.ok) {
+        throw new Error(datos && typeof datos.detail === "string" ? datos.detail : "No se pudo registrar el pedido");
       }
 
-      // Formato internacional argentino
-      if (tel.length === 10) {
-        tel = "549" + tel;
-      } else if (tel.startsWith("0")) {
-        tel = "549" + tel.slice(1);
-      }
-
-      const lineas = items
+      const lineas = datos.items
         .map(
           (p) =>
             "• " + p.cantidad + " x " + p.nombre +
-            " - $ " +
-            (p.precio * p.cantidad).toLocaleString("es-AR")
+            " - $ " + p.subtotal.toLocaleString("es-AR")
         )
         .join("\n");
 
       const texto =
-        "Hola! Quisiera realizar el siguiente pedido:\n\n" +
+        "Hola! Quisiera realizar el siguiente pedido:\n" +
+        "*Pedido N° " + datos.numero + "*\n\n" +
         lineas + "\n\n" +
-        "*Total: $ " + total.toLocaleString("es-AR") + "*\n\n" +
+        "*Total: $ " + datos.total.toLocaleString("es-AR") + "*\n\n" +
         "Se te informará por WhatsApp cuando podes retirar tu pedido. " +
         "El pago se realiza personalmente al retirar el pedido en el comercio. " +
         "Por favor, no hagas transferencias previas. Gracias";
 
-      // Registrar contacto
-      this.registrarTrackingPedido(
-        tel,
-        String(primerProducto?.token || "")
-      );
+      const urlWa = `https://wa.me/${datos.whatsapp}?text=${encodeURIComponent(texto)}`;
 
-      // Abrir WhatsApp
-      const urlWa =
-        `https://wa.me/${tel}?text=${encodeURIComponent(texto)}`;
+      if (ventana && !ventana.closed) ventana.location.href = urlWa;
+      else window.location.href = urlWa;
 
-      window.open(urlWa, "_blank");
-      this.setState({ pedidoPendiente: true });
+      this.setState({ pedidoPendiente: true, enviandoPedido: false });
     } catch (err) {
-      alert("Error al abrir WhatsApp: " + err.message);
+      if (ventana && !ventana.closed) ventana.close();
+      this.setState({ enviandoPedido: false });
+      alert("No se pudo preparar el pedido: " + err.message);
     }
   };
 
@@ -749,8 +758,12 @@ export default class App extends React.Component {
               <span>Pagás en el comercio al retirar tu pedido. No transfieras dinero por adelantado.</span>
             </p>
             <div className="sm-sheet-btns">
-              <button className="sm-cart-order" onClick={this.pedirPorWhatsapp}>
-                💬 Pedir por WhatsApp
+              <button
+                className="sm-cart-order"
+                onClick={this.pedirPorWhatsapp}
+                disabled={this.state.enviandoPedido}
+              >
+                {this.state.enviandoPedido ? "Preparando pedido..." : "💬 Pedir por WhatsApp"}
               </button>
               <button className="sm-sheet-clear" onClick={this.vaciarCarrito}>
                 Vaciar
@@ -805,11 +818,11 @@ renderTotalizadorGlobal = () => {
 
           <div className="sm-opi-head sm-opi" style={{ paddingBottom: 0 }}>
             <h2>Opiniones</h2>
-            <p>Opiniones sobre el producto: {this.state.trabajadorId}</p>
+            <p>Opiniones sobre {this.state.comercio?.nombre}</p>
           </div>
 
           {/* Aquí renderizas el componente pasando el ID */}
-          <Opi trabajadorId={this.state.trabajadorId} />
+          <Opi comercioId={this.state.comercio?.id} comercioNombre={this.state.comercio?.nombre} />
         </div>
       );
     }
@@ -831,7 +844,7 @@ renderTotalizadorGlobal = () => {
             tieneAcceso={this.state.value} userLatitud={this.state.latitud} userLongitud={this.state.longitud}
             carrito={this.state.carrito} onAgregarUnidad={this.agregarUnidadCarrito}
             onQuitarUnidad={this.quitarUnidadCarrito}
-            onVerOpiniones={(id) => this.setState({ mostrarOpi: true, trabajadorId: id })}
+            onVerOpiniones={() => this.setState({ mostrarOpi: true })}
           />
           {this.renderTotalizadorGlobal()}
         </div>
