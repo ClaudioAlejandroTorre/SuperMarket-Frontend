@@ -5,6 +5,26 @@ import { API_URL } from "./config";
 
 let ubicacionYaVerificada = false;
 
+// Palabras que no cuentan al buscar (por ejemplo, la "y" de "Cafés, Tés y Yerbas")
+const CONECTORES = new Set([
+  "y", "e", "o", "u", "de", "del", "la", "las", "el", "los", "con", "para", "en", "a", "al", "por", "sin",
+]);
+
+const quitarTildes = (str) =>
+  str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+// Un rubro coincide si el texto tecleado es el comienzo del rubro
+// o el comienzo de cualquiera de sus palabras (sin contar los conectores).
+const coincideRubro = (rubro, textoTecleado) => {
+  const titulo = quitarTildes(rubro);
+  const buscado = quitarTildes(textoTecleado);
+  if (titulo.startsWith(buscado)) return true;
+  return titulo
+    .split(/[^a-z0-9]+/)
+    .filter((palabra) => palabra && !CONECTORES.has(palabra))
+    .some((palabra) => palabra.startsWith(buscado));
+};
+
 export default class SelectorOficios extends React.Component {
   constructor(props) {
     super(props);
@@ -18,6 +38,7 @@ export default class SelectorOficios extends React.Component {
       permiso: null,
       filtro: "",
       oficiosFiltrados: [],
+      detalles: {},
       cargando: false,
     };
   }
@@ -81,7 +102,7 @@ export default class SelectorOficios extends React.Component {
 
     if (filtroLimpio === "") {
       if (this.controladorFetch) this.controladorFetch.abort();
-      this.setState({ oficiosFiltrados: [], cargando: false });
+      this.setState({ oficiosFiltrados: [], detalles: {}, cargando: false });
       return;
     }
 
@@ -106,14 +127,14 @@ export default class SelectorOficios extends React.Component {
         const datos = await respuesta.json();
         const lista = datos.RegLog || [];
 
-        const quitarTildes = (str) =>
-          str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+        // Con comercio: el servidor ya busca en rubros y productos. Sin comercio
+        // (endpoint anterior) se filtra acá por las palabras del rubro.
+        const filtrados = comercioId != null
+          ? lista.filter((o) => typeof o === "string")
+          : lista.filter((o) => typeof o === "string" && coincideRubro(o, filtroLimpio));
+        const detalles = comercioId != null ? datos.detalle || {} : {};
 
-        const filtrados = lista.filter(
-          (o) => typeof o === "string" && quitarTildes(o).startsWith(quitarTildes(filtroLimpio))
-        );
-
-        this.setState({ oficiosFiltrados: filtrados, cargando: false }, () => {
+        this.setState({ oficiosFiltrados: filtrados, detalles, cargando: false }, () => {
           // Se cierra el teclado para que no tape los productos
           if (filtrados.length > 0 && this.inputRef.current) {
             this.inputRef.current.blur();
@@ -129,7 +150,7 @@ export default class SelectorOficios extends React.Component {
   };
 
   render() {
-    const { permiso, oficiosFiltrados, filtro, cargando } = this.state;
+    const { permiso, oficiosFiltrados, detalles, filtro, cargando } = this.state;
     const { value, setValue, habilitado } = this.props;
 
     if (permiso === false) {
@@ -177,7 +198,7 @@ export default class SelectorOficios extends React.Component {
 
         {!cargando && filtro.trim() !== "" && oficiosFiltrados.length === 0 && (
           <p className="sm-status sm-status--muted">
-            (No hay productos que comiencen con "{filtro.trim().toUpperCase()}")
+            (No encontramos productos que coincidan con "{filtro.trim().toUpperCase()}")
           </p>
         )}
 
@@ -189,7 +210,14 @@ export default class SelectorOficios extends React.Component {
               onClick={() => habilitado && setValue(item)}
               disabled={!habilitado}
             >
-              {item}
+              <span style={{ textAlign: "left" }}>
+                {item}
+                {detalles[item] && (
+                  <small style={{ display: "block", fontSize: 12, fontWeight: 500, opacity: 0.7, marginTop: 2 }}>
+                    {detalles[item]}
+                  </small>
+                )}
+              </span>
               <span aria-hidden="true">›</span>
             </button>
           ))}
