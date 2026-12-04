@@ -238,7 +238,13 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 .sm-comercio-cambiar:hover { background: var(--hoja); color: #fff; }
 .sm-comercio-btns { display: flex; gap: 8px; flex: none; }
-@media (max-width: 380px) {
+.sm-comercio-info { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.sm-comercio-datos {
+  display: flex; flex-wrap: wrap; gap: 4px 14px;
+  font-size: 13px; font-weight: 600; color: var(--apagado);
+}
+
+@media (max-width: 560px) {
   .sm-comercio-actual { flex-wrap: wrap; }
 }
 
@@ -558,6 +564,15 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 `;
 
+// 5492215929729 -> "221 592-9729" ; 5491145678901 -> "11 4567-8901"
+const formatoWhatsapp = (numero) => {
+  const d = String(numero || "").replace(/\D/g, "");
+  const resto = d.startsWith("549") ? d.slice(3) : d;
+  if (resto.length !== 10) return numero;
+  if (resto.startsWith("11")) return `11 ${resto.slice(2, 6)}-${resto.slice(6)}`;
+  return `${resto.slice(0, 3)} ${resto.slice(3, 6)}-${resto.slice(6)}`;
+};
+
 export default class App extends React.Component {
   constructor(props) {
     super(props);
@@ -696,6 +711,21 @@ export default class App extends React.Component {
         }),
       });
     } catch (e) { console.log("Error tracking:", e); }
+  };
+
+  // Dirección y WhatsApp del comercio elegido (debajo de su nombre)
+  renderDatosComercio = () => {
+    const c = this.state.comercio;
+    if (!c) return null;
+    const direccion = [c.direccion, c.localidad].filter(Boolean).join(", ");
+    const wa = c.whatsapp || "";
+    if (!direccion && !wa) return null;
+    return (
+      <span className="sm-comercio-datos">
+        {direccion && <span>📍 {direccion}</span>}
+        {wa && <span>📲 {formatoWhatsapp(wa)}</span>}
+      </span>
+    );
   };
 
   guardarUbicacion = (lat, lon) => this.setState({ latitud: lat, longitud: lon });
@@ -960,7 +990,10 @@ renderTotalizadorGlobal = () => {
           ) : (
             <>
               <div className="sm-comercio-actual">
-                <span>🏪 <strong>{this.state.comercio?.nombre}</strong></span>
+                <div className="sm-comercio-info">
+                  <span>🏪 <strong>{this.state.comercio?.nombre}</strong></span>
+                  {this.renderDatosComercio()}
+                </div>
                 <div className="sm-comercio-btns">
                   <button
                     className="sm-comercio-cambiar"
