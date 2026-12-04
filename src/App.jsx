@@ -892,7 +892,7 @@ renderTotalizadorGlobal = () => {
                     className="sm-comercio-cambiar"
                     onClick={this.solicitarCambioComercio}
                   >
-                    Cambiar
+                    Cambiar de Comercio
                   </button>
                 </div>
               </div>
