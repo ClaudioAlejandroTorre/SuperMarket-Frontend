@@ -99,6 +99,53 @@ textarea.sm-prop-campo { resize: vertical; min-height: 74px; }
   background: var(--hoja, #0f5b34); color: #fff; border: 0; border-radius: 999px; padding: 10px 20px;
 }
 .sm-prop-guardar:disabled { opacity: .45; cursor: default; }
+.sm-prop-quitar {
+  font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+  background: #fff; color: var(--tomate-oscuro, #c9341f);
+  border: 1.5px solid var(--tomate, #e8442e); border-radius: 999px; padding: 8px 14px;
+}
+.sm-prop-quitar:hover { background: var(--tomate, #e8442e); color: #fff; }
+.sm-prop-quitar:disabled { opacity: .45; cursor: default; }
+.sm-prop-confirma {
+  background: #fdecea; border: 1.5px solid var(--tomate, #e8442e); border-radius: 12px;
+  padding: 10px 12px; display: flex; flex-direction: column; gap: 10px;
+}
+.sm-prop-confirma p { margin: 0; font-weight: 600; color: var(--tinta, #12201a); }
+.sm-prop-confirma-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.sm-prop-si {
+  font: inherit; font-weight: 700; cursor: pointer; border: 0; border-radius: 999px;
+  background: var(--tomate, #e8442e); color: #fff; padding: 9px 16px;
+}
+.sm-prop-si:disabled { opacity: .6; cursor: default; }
+.sm-prop-barra { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+.sm-prop-barra .sm-prop-campo { flex: 1; min-width: 0; }
+.sm-prop-agregar {
+  font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; flex: none;
+  background: var(--tomate, #e8442e); color: #fff; border: 0; border-radius: 999px; padding: 10px 18px;
+}
+.sm-prop-agregar:hover { background: var(--tomate-oscuro, #c9341f); }
+.sm-prop-alta {
+  background: var(--blanco, #fff); border: 2px solid var(--hoja, #0f5b34); border-radius: 16px;
+  padding: 16px; margin: 4px 0 16px; display: flex; flex-direction: column; gap: 10px;
+}
+.sm-prop-alta h2 { margin: 0; font-family: var(--display, system-ui); font-size: 20px; color: var(--hoja-oscuro, #093b22); }
+.sm-prop-cat { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
+.sm-prop-cat-item {
+  display: flex; align-items: center; gap: 10px; text-align: left; font: inherit; cursor: pointer;
+  background: var(--papel, #f5f8f4); border: 1.5px solid transparent; border-radius: 10px; padding: 8px 10px;
+}
+.sm-prop-cat-item img, .sm-prop-cat-item .sm-prop-cat-sin {
+  width: 40px; height: 40px; border-radius: 8px; object-fit: cover; flex: none;
+  background: var(--hoja-claro, #e4f1e8); display: flex; align-items: center; justify-content: center;
+}
+.sm-prop-cat-item small { display: block; color: var(--apagado, #5d6e64); font-size: 12px; }
+.sm-prop-cat-item--sel { border-color: var(--hoja, #0f5b34); background: var(--hoja-claro, #e4f1e8); }
+.sm-prop-cat-item:disabled { opacity: .5; cursor: default; }
+.sm-prop-alta-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.sm-prop-no {
+  font: inherit; font-weight: 700; cursor: pointer; border-radius: 999px;
+  background: #fff; color: var(--tinta, #12201a); border: 1.5px solid var(--linea, #dde6df); padding: 9px 16px;
+}
 @media (max-width: 560px) {
   .sm-prop-card { flex-direction: column; }
   .sm-prop-foto { flex-direction: row; width: 100%; }
@@ -117,8 +164,24 @@ class TarjetaProducto extends React.Component {
       vista: null,
       guardando: false,
       mensaje: null,
+      confirmando: false,
+      quitando: false,
     };
   }
+
+  quitar = async () => {
+    const { producto, onQuitar } = this.props;
+    this.setState({ quitando: true, mensaje: null });
+    try {
+      await onQuitar(producto); // si sale bien, la tarjeta desaparece de la lista
+    } catch (error) {
+      this.setState({
+        quitando: false,
+        confirmando: false,
+        mensaje: { tipo: "error", texto: "⚠️ " + (error.message || "No se pudo quitar") },
+      });
+    }
+  };
 
   componentWillUnmount() {
     if (this.state.vista) URL.revokeObjectURL(this.state.vista);
@@ -163,7 +226,7 @@ class TarjetaProducto extends React.Component {
 
   render() {
     const { producto } = this.props;
-    const { descripcion, precio, archivo, vista, guardando, mensaje } = this.state;
+    const { descripcion, precio, archivo, vista, guardando, mensaje, confirmando, quitando } = this.state;
     const sucia =
       descripcion !== producto.descripcion || precio !== producto.precio || !!archivo;
     const imagen = vista || producto.foto;
@@ -224,7 +287,39 @@ class TarjetaProducto extends React.Component {
             >
               {guardando ? "Guardando..." : "Guardar cambios"}
             </button>
+            {!confirmando && (
+              <button
+                type="button"
+                className="sm-prop-quitar"
+                onClick={() => this.setState({ confirmando: true, mensaje: null })}
+                disabled={guardando}
+              >
+                🗑️ Quitar
+              </button>
+            )}
           </div>
+
+          {confirmando && (
+            <div className="sm-prop-confirma" role="alert">
+              <p>
+                ¿Quitar <strong>{producto.nombre}</strong> de tu comercio? Se borran tu precio,
+                tu descripción y tu foto de este producto. No se puede deshacer.
+              </p>
+              <div className="sm-prop-confirma-btns">
+                <button type="button" className="sm-prop-si" onClick={this.quitar} disabled={quitando}>
+                  {quitando ? "Quitando..." : "Sí, quitar"}
+                </button>
+                <button
+                  type="button"
+                  className="sm-prop-no"
+                  onClick={() => this.setState({ confirmando: false })}
+                  disabled={quitando}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
 
           {archivo && !guardando && !mensaje && (
             <p className="sm-prop-label" style={{ margin: 0 }}>
@@ -236,6 +331,264 @@ class TarjetaProducto extends React.Component {
           )}
         </div>
       </article>
+    );
+  }
+}
+
+// ---------- Formulario de alta (etapa 2) ----------
+const NUEVO = "nuevo";
+
+class FormAlta extends React.Component {
+  constructor(props) {
+    super(props);
+    this.inputArchivo = React.createRef();
+    this.state = {
+      rubros: [],
+      cargandoRubros: true,
+      servicioId: "",
+      catalogo: [],
+      cargandoCatalogo: false,
+      buscar: "",
+      elegido: null, // id de producto del catálogo, o NUEVO
+      nombre: "",
+      descripcion: "",
+      precio: "",
+      archivo: null,
+      vista: null,
+      enviando: false,
+      error: "",
+    };
+  }
+
+  async componentDidMount() {
+    try {
+      const datos = await this.props.pedir("/propietario/catalogo/rubros");
+      this.setState({ rubros: datos.rubros || [], cargandoRubros: false });
+    } catch (e) {
+      this.setState({ cargandoRubros: false, error: "No se pudieron cargar los rubros." });
+    }
+  }
+
+  componentWillUnmount() {
+    if (this.state.vista) URL.revokeObjectURL(this.state.vista);
+  }
+
+  elegirRubro = async (servicioId) => {
+    this.setState({
+      servicioId, catalogo: [], elegido: null, buscar: "",
+      nombre: "", descripcion: "", error: "", cargandoCatalogo: !!servicioId,
+    });
+    if (!servicioId) return;
+    try {
+      const datos = await this.props.pedir(`/propietario/catalogo/${servicioId}`);
+      // Puede haber llegado otra elección mientras tanto
+      if (this.state.servicioId === servicioId) {
+        const catalogo = datos.productos || [];
+        const hayDisponibles = catalogo.some((p) => !p.ya_lo_vendo);
+        this.setState({
+          catalogo,
+          cargandoCatalogo: false,
+          elegido: hayDisponibles ? null : NUEVO,
+        });
+      }
+    } catch (e) {
+      this.setState({ cargandoCatalogo: false, error: "No se pudo cargar el catálogo del rubro." });
+    }
+  };
+
+  elegirProducto = (p) => {
+    if (p === NUEVO) {
+      this.setState({ elegido: NUEVO, descripcion: "", error: "" });
+    } else {
+      this.setState({ elegido: p.id, descripcion: p.descripcion || "", error: "" });
+    }
+  };
+
+  elegirArchivo = (e) => {
+    const archivo = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!archivo) return;
+    if (this.state.vista) URL.revokeObjectURL(this.state.vista);
+    this.setState({ archivo, vista: URL.createObjectURL(archivo) });
+  };
+
+  enviar = async (e) => {
+    if (e) e.preventDefault();
+    const { servicioId, elegido, nombre, descripcion, precio, archivo } = this.state;
+    if (!servicioId) return this.setState({ error: "Elegí el rubro." });
+    if (elegido === null) return this.setState({ error: "Elegí un producto de la lista o “Producto nuevo”." });
+    if (elegido === NUEVO && !nombre.trim()) return this.setState({ error: "Escribí el nombre del producto." });
+    if (!descripcion.trim()) return this.setState({ error: "Escribí una descripción." });
+    if (!precio.trim()) return this.setState({ error: "Escribí el precio." });
+
+    const cuerpo = { servicio_id: Number(servicioId), descripcion, precio };
+    if (elegido === NUEVO) cuerpo.nombre = nombre;
+    else cuerpo.trabajador_id = elegido;
+
+    this.setState({ enviando: true, error: "" });
+    try {
+      const datos = await this.props.pedir("/propietario/productos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(cuerpo),
+      });
+      await this.props.onListo(datos.id, archivo);
+    } catch (error) {
+      this.setState({ enviando: false, error: error.message || "No se pudo agregar." });
+    }
+  };
+
+  render() {
+    const {
+      rubros, cargandoRubros, servicioId, catalogo, cargandoCatalogo, buscar, elegido,
+      nombre, descripcion, precio, vista, enviando, error,
+    } = this.state;
+
+    const b = quitarTildes(buscar.trim());
+    const visibles = b ? catalogo.filter((p) => quitarTildes(`${p.nombre} ${p.descripcion}`).includes(b)) : catalogo;
+
+    return (
+      <form className="sm-prop-alta" onSubmit={this.enviar}>
+        <h2>➕ Agregar producto</h2>
+
+        <label className="sm-prop-label" htmlFor="alta-rubro">1. Rubro</label>
+        <select
+          id="alta-rubro"
+          className="sm-prop-campo"
+          value={servicioId}
+          disabled={cargandoRubros || enviando}
+          onChange={(e) => this.elegirRubro(e.target.value)}
+        >
+          <option value="">{cargandoRubros ? "Cargando..." : "Elegí el rubro"}</option>
+          {rubros.map((r) => (
+            <option key={r.id} value={r.id}>{r.titulo}</option>
+          ))}
+        </select>
+
+        {servicioId && (
+          <>
+            <span className="sm-prop-label">2. Producto</span>
+            {cargandoCatalogo ? (
+              <p className="sm-prop-label" style={{ margin: 0 }}>Cargando productos del rubro...</p>
+            ) : (
+              <>
+                {catalogo.length > 6 && (
+                  <input
+                    className="sm-prop-campo"
+                    placeholder="Buscar en el rubro"
+                    value={buscar}
+                    onChange={(e) => this.setState({ buscar: e.target.value })}
+                  />
+                )}
+                <div className="sm-prop-cat">
+                  {visibles.map((p) => (
+                    <button
+                      type="button"
+                      key={p.id}
+                      className={`sm-prop-cat-item${elegido === p.id ? " sm-prop-cat-item--sel" : ""}`}
+                      disabled={p.ya_lo_vendo || enviando}
+                      onClick={() => this.elegirProducto(p)}
+                    >
+                      {p.foto ? <img src={p.foto} alt="" /> : <span className="sm-prop-cat-sin">🖼️</span>}
+                      <span>
+                        {p.nombre}
+                        <small>{p.ya_lo_vendo ? "Ya está en tu comercio" : p.descripcion}</small>
+                      </span>
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className={`sm-prop-cat-item${elegido === NUEVO ? " sm-prop-cat-item--sel" : ""}`}
+                    disabled={enviando}
+                    onClick={() => this.elegirProducto(NUEVO)}
+                  >
+                    <span className="sm-prop-cat-sin">✳️</span>
+                    <span>
+                      Producto nuevo
+                      <small>No está en la lista: lo creo yo</small>
+                    </span>
+                  </button>
+                </div>
+              </>
+            )}
+          </>
+        )}
+
+        {elegido !== null && (
+          <>
+            <span className="sm-prop-label">3. Datos en tu comercio</span>
+            {elegido === NUEVO && (
+              <>
+                <label className="sm-prop-label" htmlFor="alta-nombre">Nombre (obligatorio)</label>
+                <input
+                  id="alta-nombre"
+                  className="sm-prop-campo"
+                  placeholder="Ej.: Villa del Sur 2 L"
+                  maxLength={80}
+                  required
+                  value={nombre}
+                  onChange={(e) => this.setState({ nombre: e.target.value, error: "" })}
+                />
+              </>
+            )}
+            <label className="sm-prop-label" htmlFor="alta-desc">
+              Descripción (obligatoria) · {descripcion.length}/300
+            </label>
+            <textarea
+              id="alta-desc"
+              className="sm-prop-campo"
+              placeholder="Ej.: Agua mineral sin gas, botella de 2 litros"
+              maxLength={300}
+              required
+              value={descripcion}
+              onChange={(e) => this.setState({ descripcion: e.target.value, error: "" })}
+            />
+            <label className="sm-prop-label" htmlFor="alta-precio">Precio (obligatorio)</label>
+            <label className="sm-prop-precio">
+              $
+              <input
+                id="alta-precio"
+                className="sm-prop-campo"
+                inputMode="decimal"
+                placeholder="1500"
+                required
+                value={precio}
+                onChange={(e) => this.setState({ precio: e.target.value, error: "" })}
+              />
+            </label>
+            <div className="sm-prop-fila">
+              {vista && <img className="sm-prop-img" style={{ width: 64, height: 64 }} src={vista} alt="" />}
+              <button
+                type="button"
+                className="sm-prop-btn-foto"
+                style={{ width: "auto", padding: "8px 14px" }}
+                onClick={() => this.inputArchivo.current && this.inputArchivo.current.click()}
+                disabled={enviando}
+              >
+                📷 {vista ? "Cambiar foto" : "Foto (opcional)"}
+              </button>
+              <input
+                ref={this.inputArchivo}
+                type="file"
+                accept="image/*"
+                style={{ display: "none" }}
+                onChange={this.elegirArchivo}
+              />
+            </div>
+          </>
+        )}
+
+        {error && <p className="sm-prop-error">{error}</p>}
+
+        <div className="sm-prop-alta-btns">
+          <button type="submit" className="sm-prop-guardar" style={{ marginLeft: 0 }} disabled={enviando || elegido === null}>
+            {enviando ? "Agregando..." : "Agregar a mi comercio"}
+          </button>
+          <button type="button" className="sm-prop-no" onClick={this.props.onCancelar} disabled={enviando}>
+            Cancelar
+          </button>
+        </div>
+      </form>
     );
   }
 }
@@ -259,6 +612,8 @@ export default class Propietario extends React.Component {
       cargando: !!token,
       errorLista: "",
       filtro: "",
+      mostrarAlta: false,
+      avisoAlta: "",
     };
   }
 
@@ -386,6 +741,31 @@ export default class Propietario extends React.Component {
     return { descripcion, precio };
   };
 
+  // ---------- Alta de un producto (etapa 2) ----------
+  altaLista = async (trabajadorId, archivo) => {
+    let aviso = "✅ Producto agregado a tu comercio.";
+    if (archivo) {
+      try {
+        const reducida = await reducirImagen(archivo);
+        const formulario = new FormData();
+        formulario.append("file", reducida, "foto.jpg");
+        await this.pedir(`/propietario/productos/${trabajadorId}/foto`, { method: "POST", body: formulario });
+      } catch (e) {
+        aviso = "✅ Producto agregado, pero la foto no se pudo subir: probá de nuevo desde su tarjeta.";
+      }
+    }
+    this.setState({ mostrarAlta: false, avisoAlta: aviso, filtro: "" });
+    await this.cargarProductos();
+  };
+
+  // ---------- Quitar un producto del comercio (etapa 2) ----------
+  quitarProducto = async (producto) => {
+    await this.pedir(`/propietario/productos/${producto.id}`, { method: "DELETE" });
+    this.setState((estado) => ({
+      productos: estado.productos.filter((p) => p.id !== producto.id),
+    }));
+  };
+
   // ---------- Pantallas ----------
   renderLogin() {
     const { comercios, cargandoComercios, comercioId, clave, ingresando, errorLogin } = this.state;
@@ -427,7 +807,7 @@ export default class Propietario extends React.Component {
   }
 
   renderLista() {
-    const { comercio, productos, cargando, errorLista, filtro } = this.state;
+    const { comercio, productos, cargando, errorLista, filtro, mostrarAlta, avisoAlta } = this.state;
 
     if (cargando) {
       return (
@@ -464,12 +844,30 @@ export default class Propietario extends React.Component {
           <button className="sm-prop-salir" onClick={this.salir}>Salir</button>
         </header>
 
-        <input
-          className="sm-prop-campo"
-          placeholder="Buscar por nombre, rubro o descripción"
-          value={filtro}
-          onChange={(e) => this.setState({ filtro: e.target.value })}
-        />
+        {mostrarAlta ? (
+          <FormAlta
+            pedir={this.pedir}
+            onListo={this.altaLista}
+            onCancelar={() => this.setState({ mostrarAlta: false })}
+          />
+        ) : (
+          <div className="sm-prop-barra">
+            <input
+              className="sm-prop-campo"
+              placeholder="Buscar por nombre, rubro o descripción"
+              value={filtro}
+              onChange={(e) => this.setState({ filtro: e.target.value })}
+            />
+            <button
+              type="button"
+              className="sm-prop-agregar"
+              onClick={() => this.setState({ mostrarAlta: true, avisoAlta: "" })}
+            >
+              ➕ Agregar
+            </button>
+          </div>
+        )}
+        {avisoAlta && <p className="sm-prop-ok">{avisoAlta}</p>}
         <p className="sm-prop-label" style={{ margin: "8px 0 0" }}>
           {visibles.length} {visibles.length === 1 ? "producto" : "productos"}
         </p>
@@ -480,7 +878,7 @@ export default class Propietario extends React.Component {
           return (
             <React.Fragment key={p.id}>
               {encabezado && <h2 className="sm-prop-rubro">{p.rubro}</h2>}
-              <TarjetaProducto producto={p} onGuardar={this.guardarProducto} />
+              <TarjetaProducto producto={p} onGuardar={this.guardarProducto} onQuitar={this.quitarProducto} />
             </React.Fragment>
           );
         })}
