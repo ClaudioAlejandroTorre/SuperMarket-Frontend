@@ -402,6 +402,8 @@ button { -webkit-tap-highlight-color: transparent; }
   transition: background .15s;
 }
 
+.sm-cart-ver { color: var(--tomate-oscuro); }
+
 .sm-cart-view:hover {
   background: #ffe477;
 }
@@ -903,7 +905,8 @@ renderTotalizadorGlobal = () => {
           aria-label="Ver carrito"
         >
           <span className="sm-cart-count">
-            🛒 {cantidad} {cantidad === 1 ? "artículo" : "artículos"} · VER CARRITO
+            🛒 {cantidad} {cantidad === 1 ? "artículo" : "artículos"} ·{" "}
+            <span className="sm-cart-ver">VER CARRITO</span>
           </span>
           <span className="sm-cart-total">
             $ {total.toLocaleString("es-AR")}
