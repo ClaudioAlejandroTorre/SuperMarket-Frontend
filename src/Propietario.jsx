@@ -142,6 +142,22 @@ textarea.sm-prop-campo { resize: vertical; min-height: 74px; }
 .sm-prop-cat-item--sel { border-color: var(--hoja, #0f5b34); background: var(--hoja-claro, #e4f1e8); }
 .sm-prop-cat-item:disabled { opacity: .5; cursor: default; }
 .sm-prop-alta-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.sm-prop-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+.sm-prop-tab {
+  flex: 1; font: inherit; font-weight: 800; cursor: pointer; padding: 11px 12px; border-radius: 12px;
+  background: var(--blanco, #fff); color: var(--hoja-oscuro, #093b22); border: 1.5px solid var(--linea, #dde6df);
+}
+.sm-prop-tab--sel { background: var(--hoja, #0f5b34); color: #fff; border-color: var(--hoja, #0f5b34); }
+.sm-prop-promo {
+  display: grid; grid-template-columns: 220px 1fr; gap: 16px; align-items: start;
+  background: var(--blanco, #fff); border: 1px solid var(--linea, #dde6df); border-radius: 14px;
+  padding: 14px; margin-bottom: 12px;
+}
+.sm-prop-promo--nueva { border: 2px solid var(--hoja, #0f5b34); }
+.sm-prop-promo .sm-promo { flex: none; width: 100%; max-width: none; }
+.sm-prop-promo-campos { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.sm-prop-check { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+@media (max-width: 620px) { .sm-prop-promo { grid-template-columns: 1fr; } }
 .sm-prop-no {
   font: inherit; font-weight: 700; cursor: pointer; border-radius: 999px;
   background: #fff; color: var(--tinta, #12201a); border: 1.5px solid var(--linea, #dde6df); padding: 9px 16px;
@@ -331,6 +347,295 @@ class TarjetaProducto extends React.Component {
           )}
         </div>
       </article>
+    );
+  }
+}
+
+// ---------- Promociones del comercio ----------
+const MAX_PROMOS = 6;
+
+class TarjetaPromo extends React.Component {
+  constructor(props) {
+    super(props);
+    const p = props.promo || {};
+    this.inputArchivo = React.createRef();
+    this.state = {
+      titulo: p.titulo || "",
+      texto: p.texto || "",
+      hasta: p.hasta || "",
+      activa: p.activa !== false,
+      archivo: null,
+      vista: null,
+      guardando: false,
+      confirmando: false,
+      mensaje: null,
+    };
+  }
+
+  componentWillUnmount() {
+    if (this.state.vista) URL.revokeObjectURL(this.state.vista);
+  }
+
+  elegirArchivo = (e) => {
+    const archivo = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!archivo) return;
+    if (this.state.vista) URL.revokeObjectURL(this.state.vista);
+    this.setState({ archivo, vista: URL.createObjectURL(archivo), mensaje: null });
+  };
+
+  guardar = async () => {
+    const { promo, pedir, onGuardada } = this.props;
+    const { titulo, texto, hasta, activa, archivo } = this.state;
+    if (!titulo.trim()) {
+      this.setState({ mensaje: { tipo: "error", texto: "⚠️ El título es obligatorio." } });
+      return;
+    }
+    this.setState({ guardando: true, mensaje: null });
+    try {
+      const cuerpo = JSON.stringify({ titulo, texto, hasta, activa });
+      const guardada = promo
+        ? await pedir(`/propietario/promociones/${promo.id}`, {
+            method: "PUT", headers: { "Content-Type": "application/json" }, body: cuerpo,
+          })
+        : await pedir("/propietario/promociones", {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: cuerpo,
+          });
+
+      let aviso = "✅ Guardada";
+      if (archivo) {
+        try {
+          const reducida = await reducirImagen(archivo, 1400);
+          const formulario = new FormData();
+          formulario.append("file", reducida, "promo.jpg");
+          const subida = await pedir(`/propietario/promociones/${guardada.id}/foto`, { method: "POST", body: formulario });
+          guardada.foto = subida.foto;
+        } catch (e) {
+          aviso = "✅ Guardada, pero la foto no se pudo subir: probá de nuevo.";
+        }
+      }
+      if (this.state.vista) URL.revokeObjectURL(this.state.vista);
+      this.setState({ guardando: false, archivo: null, vista: null, mensaje: { tipo: "ok", texto: aviso } });
+      onGuardada(guardada, !promo);
+    } catch (error) {
+      this.setState({ guardando: false, mensaje: { tipo: "error", texto: "⚠️ " + (error.message || "No se pudo guardar") } });
+    }
+  };
+
+  quitar = async () => {
+    const { promo, pedir, onQuitada } = this.props;
+    this.setState({ guardando: true, mensaje: null });
+    try {
+      await pedir(`/propietario/promociones/${promo.id}`, { method: "DELETE" });
+      onQuitada(promo.id);
+    } catch (error) {
+      this.setState({ guardando: false, confirmando: false, mensaje: { tipo: "error", texto: "⚠️ " + (error.message || "No se pudo quitar") } });
+    }
+  };
+
+  render() {
+    const { promo, onCancelar } = this.props;
+    const { titulo, texto, hasta, activa, vista, guardando, confirmando, mensaje } = this.state;
+    const foto = vista || (promo && promo.foto);
+    const id = promo ? promo.id : "nueva";
+
+    return (
+      <article className={`sm-prop-promo${promo ? "" : " sm-prop-promo--nueva"}`}>
+        {/* Vista previa: se ve igual que en la portada */}
+        <div>
+          <div className="sm-promo" style={{ opacity: activa ? 1 : 0.45 }}>
+            {foto ? (
+              <img className="sm-promo-img" src={foto} alt="" />
+            ) : (
+              <span className="sm-promo-fondo" style={{ background: "linear-gradient(135deg, #0f5b34 0%, #1f8a50 100%)" }} />
+            )}
+            <span className="sm-promo-velo" />
+            {hasta && <span className="sm-promo-hasta">Hasta el {hasta.split("-").reverse().slice(0, 2).join("/")}</span>}
+            <span className="sm-promo-cuerpo">
+              <strong className="sm-promo-titulo">{titulo || "Título de la promo"}</strong>
+              {texto && <span className="sm-promo-texto">{texto}</span>}
+            </span>
+          </div>
+          <button
+            type="button"
+            className="sm-prop-btn-foto"
+            style={{ marginTop: 8 }}
+            onClick={() => this.inputArchivo.current && this.inputArchivo.current.click()}
+            disabled={guardando}
+          >
+            📷 {foto ? "Cambiar foto" : "Elegir foto"}
+          </button>
+          <input ref={this.inputArchivo} type="file" accept="image/*" style={{ display: "none" }} onChange={this.elegirArchivo} />
+        </div>
+
+        <div className="sm-prop-promo-campos">
+          <label className="sm-prop-label" htmlFor={`pt-${id}`}>Título (obligatorio) · {titulo.length}/60</label>
+          <input
+            id={`pt-${id}`}
+            className="sm-prop-campo"
+            maxLength={60}
+            placeholder="Ej.: 2x1 en yerbas"
+            value={titulo}
+            onChange={(e) => this.setState({ titulo: e.target.value, mensaje: null })}
+          />
+          <label className="sm-prop-label" htmlFor={`px-${id}`}>Texto · {texto.length}/200</label>
+          <textarea
+            id={`px-${id}`}
+            className="sm-prop-campo"
+            maxLength={200}
+            placeholder="Ej.: Llevando 2 paquetes de 1 kg, pagás uno. Solo este fin de semana."
+            value={texto}
+            onChange={(e) => this.setState({ texto: e.target.value, mensaje: null })}
+          />
+          <div className="sm-prop-fila">
+            <label className="sm-prop-precio" htmlFor={`ph-${id}`}>
+              Vence
+              <input
+                id={`ph-${id}`}
+                type="date"
+                className="sm-prop-campo"
+                style={{ width: "auto" }}
+                value={hasta}
+                onChange={(e) => this.setState({ hasta: e.target.value, mensaje: null })}
+              />
+            </label>
+            <label className="sm-prop-check">
+              <input
+                type="checkbox"
+                checked={activa}
+                onChange={(e) => this.setState({ activa: e.target.checked, mensaje: null })}
+              />
+              Visible en la tienda
+            </label>
+          </div>
+          <p className="sm-prop-label" style={{ margin: 0 }}>Sin fecha de vencimiento, se muestra hasta que la quites o la ocultes.</p>
+
+          <div className="sm-prop-fila">
+            <button type="button" className="sm-prop-guardar" style={{ marginLeft: 0 }} onClick={this.guardar} disabled={guardando}>
+              {guardando ? "Guardando..." : promo ? "Guardar cambios" : "Publicar promoción"}
+            </button>
+            {promo ? (
+              !confirmando && (
+                <button type="button" className="sm-prop-quitar" onClick={() => this.setState({ confirmando: true })} disabled={guardando}>
+                  🗑️ Quitar
+                </button>
+              )
+            ) : (
+              <button type="button" className="sm-prop-no" onClick={onCancelar} disabled={guardando}>
+                Cancelar
+              </button>
+            )}
+          </div>
+
+          {confirmando && (
+            <div className="sm-prop-confirma" role="alert">
+              <p>¿Quitar esta promoción? Se borra también su foto. No se puede deshacer.</p>
+              <div className="sm-prop-confirma-btns">
+                <button type="button" className="sm-prop-si" onClick={this.quitar} disabled={guardando}>
+                  {guardando ? "Quitando..." : "Sí, quitar"}
+                </button>
+                <button type="button" className="sm-prop-no" onClick={() => this.setState({ confirmando: false })} disabled={guardando}>
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
+          {mensaje && <p className={mensaje.tipo === "ok" ? "sm-prop-ok" : "sm-prop-error"}>{mensaje.texto}</p>}
+        </div>
+      </article>
+    );
+  }
+}
+
+class PanelPromos extends React.Component {
+  state = { promos: [], cargando: true, error: "", nueva: false };
+
+  componentDidMount() {
+    this.cargar();
+  }
+
+  cargar = async () => {
+    this.setState({ cargando: true, error: "" });
+    try {
+      const datos = await this.props.pedir("/propietario/promociones");
+      this.setState({ promos: datos.promociones || [], cargando: false });
+    } catch (e) {
+      if (e.message !== "Sesión vencida") this.setState({ cargando: false, error: "No se pudieron cargar tus promociones." });
+    }
+  };
+
+  guardada = (promo, esNueva) => {
+    this.setState((st) => ({
+      nueva: esNueva ? false : st.nueva,
+      promos: esNueva ? [promo, ...st.promos] : st.promos.map((p) => (p.id === promo.id ? promo : p)),
+    }));
+  };
+
+  quitada = (id) => this.setState((st) => ({ promos: st.promos.filter((p) => p.id !== id) }));
+
+  render() {
+    const { promos, cargando, error, nueva } = this.state;
+    const { pedir, comercioNombre } = this.props;
+
+    if (cargando) {
+      return (
+        <div className="sm-block">
+          <div className="sm-spinner" />
+          <p className="sm-status--muted" style={{ margin: 0 }}>Cargando tus promociones...</p>
+        </div>
+      );
+    }
+    if (error) {
+      return (
+        <div className="sm-block">
+          <p>{error}</p>
+          <button className="sm-btn" onClick={this.cargar}>Reintentar</button>
+        </div>
+      );
+    }
+
+    return (
+      <>
+        <div className="sm-prop-barra">
+          <p className="sm-prop-label" style={{ margin: 0, flex: 1 }}>
+            {promos.length} de {MAX_PROMOS} promociones. Se muestran en la portada de la tienda.
+          </p>
+          {!nueva && promos.length < MAX_PROMOS && (
+            <button type="button" className="sm-prop-agregar" onClick={() => this.setState({ nueva: true })}>
+              ➕ Nueva promoción
+            </button>
+          )}
+        </div>
+
+        {nueva && (
+          <TarjetaPromo
+            promo={null}
+            pedir={pedir}
+            comercioNombre={comercioNombre}
+            onGuardada={this.guardada}
+            onCancelar={() => this.setState({ nueva: false })}
+          />
+        )}
+
+        {promos.length === 0 && !nueva && (
+          <div className="sm-empty" style={{ padding: "30px 16px" }}>
+            <span style={{ fontSize: 40 }}>📣</span>
+            <strong>Todavía no tenés promociones</strong>
+            <p style={{ margin: "6px 0 0" }}>Creá una con una foto atractiva: aparece en la portada de la tienda.</p>
+          </div>
+        )}
+
+        {promos.map((p) => (
+          <TarjetaPromo
+            key={p.id}
+            promo={p}
+            pedir={pedir}
+            comercioNombre={comercioNombre}
+            onGuardada={this.guardada}
+            onQuitada={this.quitada}
+          />
+        ))}
+      </>
     );
   }
 }
@@ -599,6 +904,7 @@ export default class Propietario extends React.Component {
       filtro: "",
       mostrarAlta: false,
       avisoAlta: "",
+      vista: "productos",
     };
   }
 
@@ -792,7 +1098,48 @@ export default class Propietario extends React.Component {
   }
 
   renderLista() {
-    const { comercio, productos, cargando, errorLista, filtro, mostrarAlta, avisoAlta } = this.state;
+    const { comercio, productos, cargando, errorLista, filtro, mostrarAlta, avisoAlta, vista } = this.state;
+
+    const encabezado = (
+      <>
+        <header className="sm-prop-head">
+          <div>
+            <span className="sm-prop-kicker">Panel del comercio</span>
+            <h1>{comercio ? comercio.nombre : ""}</h1>
+          </div>
+          <button className="sm-prop-salir" onClick={this.salir}>Salir</button>
+        </header>
+        <div className="sm-prop-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={vista === "productos"}
+            className={`sm-prop-tab${vista === "productos" ? " sm-prop-tab--sel" : ""}`}
+            onClick={() => this.setState({ vista: "productos" })}
+          >
+            🛒 Productos
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={vista === "promociones"}
+            className={`sm-prop-tab${vista === "promociones" ? " sm-prop-tab--sel" : ""}`}
+            onClick={() => this.setState({ vista: "promociones" })}
+          >
+            📣 Promociones
+          </button>
+        </div>
+      </>
+    );
+
+    if (vista === "promociones") {
+      return (
+        <>
+          {encabezado}
+          <PanelPromos pedir={this.pedir} comercioNombre={comercio ? comercio.nombre : ""} />
+        </>
+      );
+    }
 
     if (cargando) {
       return (
@@ -821,13 +1168,7 @@ export default class Propietario extends React.Component {
     let rubroActual = null;
     return (
       <>
-        <header className="sm-prop-head">
-          <div>
-            <span className="sm-prop-kicker">Panel del comercio</span>
-            <h1>{comercio ? comercio.nombre : ""}</h1>
-          </div>
-          <button className="sm-prop-salir" onClick={this.salir}>Salir</button>
-        </header>
+        {encabezado}
 
         {mostrarAlta ? (
           <FormAlta

@@ -5,6 +5,7 @@ import SelectorOficios from "./SelectorOficios";
 import Propietario from "./Propietario";
 import { API_URL } from "./config";
 import laburantesImg from "./assets/Laburantes.png";
+import Promos from "./Promos";
 import Opi from "./Opi"; // Ajusta la ruta si está en otra carpeta, ej: './components/Opi'
 
 /*
@@ -421,6 +422,11 @@ button { -webkit-tap-highlight-color: transparent; }
   margin: 0 0 12px; font-size: 13px; font-weight: 600; line-height: 1.4;
 }
 .sm-pago-aviso--suelto { margin: 16px 0 0; }
+.sm-pedido-error {
+  background: #fdecea; color: var(--tomate-oscuro); border: 1.5px solid var(--tomate);
+  border-radius: 10px; padding: 10px 12px; margin: 0 0 12px;
+  font-size: 14px; font-weight: 700; line-height: 1.4;
+}
 
 /* ---------- Aviso al cambiar de comercio ---------- */
 .sm-aviso-texto { margin: 0; padding: 0 20px 6px; line-height: 1.45; color: var(--tinta); }
@@ -484,6 +490,69 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 .sm-sheet-clear:hover { background: var(--tomate); color: #fff; }
 
+/* ---------- Promociones (Promos.jsx) ---------- */
+.sm-promos { max-width: 1120px; margin: 26px auto 0; padding: 0 0 4px; }
+.sm-promos-head { display: flex; align-items: baseline; gap: 10px; padding: 0 16px; margin-bottom: 10px; }
+.sm-promos-title {
+  font-family: var(--display); font-weight: 800; font-size: clamp(22px, 5vw, 30px);
+  letter-spacing: -0.02em; margin: 0; color: var(--hoja-oscuro);
+}
+.sm-promos-sub { color: var(--apagado); font-weight: 600; font-size: 14px; }
+.sm-promos-carril {
+  display: flex; gap: 14px; overflow-x: auto; padding: 4px 16px 14px;
+  scroll-snap-type: x mandatory; scroll-padding: 0 16px;
+  -webkit-overflow-scrolling: touch; scrollbar-width: none;
+}
+.sm-promos-carril::-webkit-scrollbar { display: none; }
+.sm-promo {
+  position: relative; flex: 0 0 86%; max-width: 420px; aspect-ratio: 4 / 3;
+  border-radius: 20px; overflow: hidden; scroll-snap-align: start;
+  background: var(--hoja-oscuro); color: #fff; border: 0; padding: 0; text-align: left;
+  box-shadow: 0 14px 30px -16px rgba(9,59,34,.55);
+  font: inherit;
+}
+@media (min-width: 720px) { .sm-promo { flex-basis: 360px; } }
+.sm-promo--btn { cursor: pointer; transition: transform .18s; }
+.sm-promo--btn:hover { transform: translateY(-3px); }
+.sm-promo-img, .sm-promo-fondo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.sm-promo-velo {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,0) 30%, rgba(0,0,0,.25) 55%, rgba(0,0,0,.78) 100%);
+}
+.sm-promo-comercio {
+  position: absolute; top: 12px; left: 12px; max-width: calc(100% - 24px);
+  background: rgba(255,255,255,.94); color: var(--hoja-oscuro);
+  font-size: 12px; font-weight: 800; padding: 5px 11px; border-radius: 999px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sm-promo-hasta {
+  position: absolute; top: 12px; right: 0;
+  background: var(--etiqueta); color: var(--tinta);
+  font-family: var(--display); font-weight: 800; font-size: 13px;
+  padding: 5px 12px 5px 18px;
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%);
+}
+.sm-promo-comercio + .sm-promo-hasta { top: 46px; }
+.sm-promo-cuerpo {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 18px 18px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.sm-promo-titulo {
+  font-family: var(--display); font-weight: 800; font-size: clamp(22px, 6vw, 28px);
+  line-height: 1.08; letter-spacing: -0.02em; text-shadow: 0 2px 10px rgba(0,0,0,.35);
+}
+.sm-promo-texto {
+  font-size: 15px; line-height: 1.35; opacity: .95;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.sm-promo-cta {
+  align-self: flex-start; margin-top: 6px;
+  background: var(--tomate); color: #fff; font-weight: 800; font-size: 14px;
+  padding: 7px 14px; border-radius: 999px;
+}
+.sm-pie { text-align: center; color: var(--apagado); font-size: 13px; padding: 22px 16px 0; }
+.sm-pie strong { color: var(--hoja); }
+
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
@@ -497,6 +566,7 @@ export default class App extends React.Component {
       acceptedTerms: true, showTermsModal: false, mostrarOpi: false,
       trabajadorId: null, carrito: {}, mostrarCarrito: false,
       pedidoPendiente: false, mostrarAvisoCambio: false, enviandoPedido: false,
+      errorPedido: "",
     };
   }
 
@@ -544,7 +614,7 @@ export default class App extends React.Component {
     });
   };
 
-  vaciarCarrito = () => this.setState({ carrito: {}, mostrarCarrito: false, pedidoPendiente: false });
+  vaciarCarrito = () => this.setState({ carrito: {}, mostrarCarrito: false, pedidoPendiente: false, errorPedido: "" });
 
   // ---- Cambio de comercio con aviso de pedido pendiente ----
   solicitarCambioComercio = () => {
@@ -635,14 +705,22 @@ export default class App extends React.Component {
     const { items } = this.obtenerResumenCarrito();
     const comercio = this.state.comercio;
     if (!comercio || items.length === 0) {
-      alert("Elegí un comercio y agregá productos al carrito.");
+      this.setState({ errorPedido: "Elegí un comercio y agregá productos al carrito." });
+      return;
+    }
+    if (comercio.tiene_whatsapp === false) {
+      this.setState({
+        errorPedido: `${comercio.nombre} todavía no recibe pedidos por WhatsApp. Probá más tarde o elegí otro comercio.`,
+      });
       return;
     }
 
-    // La pestaña de WhatsApp se abre ya mismo: si se abriera después de esperar
-    // la respuesta del servidor, el navegador podría bloquearla.
-    const ventana = window.open("", "_blank");
-    this.setState({ enviandoPedido: true });
+    // En el celular, WhatsApp se abre en la misma pestaña cuando el pedido ya está registrado
+    // (abrir una pestaña vacía antes hacía que los errores no se vieran en Android).
+    // En la PC se abre ya mismo una pestaña nueva para que el navegador no la bloquee.
+    const esCelular = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
+    const ventana = esCelular ? null : window.open("", "_blank");
+    this.setState({ enviandoPedido: true, errorPedido: "" });
 
     try {
       // El servidor registra el pedido, calcula el total con sus precios y devuelve el número
@@ -683,14 +761,13 @@ export default class App extends React.Component {
 
       const urlWa = `https://wa.me/${datos.whatsapp}?text=${encodeURIComponent(texto)}`;
 
+      this.setState({ pedidoPendiente: true, enviandoPedido: false });
       if (ventana && !ventana.closed) ventana.location.href = urlWa;
       else window.location.href = urlWa;
-
-      this.setState({ pedidoPendiente: true, enviandoPedido: false });
     } catch (err) {
       if (ventana && !ventana.closed) ventana.close();
-      this.setState({ enviandoPedido: false });
-      alert("No se pudo preparar el pedido: " + err.message);
+      // El error se muestra dentro del carrito (no con alert, que en Android a veces no aparece)
+      this.setState({ enviandoPedido: false, errorPedido: "No se pudo preparar el pedido: " + err.message });
     }
   };
 
@@ -761,6 +838,9 @@ export default class App extends React.Component {
               <span aria-hidden="true">💵</span>
               <span>Pagás en el comercio al retirar tu pedido. No transfieras dinero por adelantado.</span>
             </p>
+            {this.state.errorPedido && (
+              <p className="sm-pedido-error" role="alert">⚠️ {this.state.errorPedido}</p>
+            )}
             <div className="sm-sheet-btns">
               <button
                 className="sm-cart-order"
@@ -789,7 +869,7 @@ renderTotalizadorGlobal = () => {
       <div className="sm-cart">
         <button
           className="sm-cart-view"
-          onClick={() => this.setState({ mostrarCarrito: true })}
+          onClick={() => this.setState({ mostrarCarrito: true, errorPedido: "" })}
           aria-label="Ver carrito"
         >
           <span className="sm-cart-count">
@@ -892,7 +972,7 @@ renderTotalizadorGlobal = () => {
                     className="sm-comercio-cambiar"
                     onClick={this.solicitarCambioComercio}
                   >
-                    Cambiar de Comercio
+                    Cambiar
                   </button>
                 </div>
               </div>
@@ -906,12 +986,11 @@ renderTotalizadorGlobal = () => {
           )}
         </main>
 
-        <aside className="sm-help">
-          <p>
-            Consultas por e-mail:<br />
-            <strong>tienda.centro de comprasCalle12@gmail.com</strong>
-          </p>
-        </aside>
+        <Promos comercio={this.state.comercio} />
+
+        <footer className="sm-pie">
+          Consultas: <strong>tienda.centro de comprasCalle12@gmail.com</strong>
+        </footer>
 
         {this.renderTotalizadorGlobal()}
       </div>
