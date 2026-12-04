@@ -337,6 +337,7 @@ class TarjetaProducto extends React.Component {
 
 // ---------- Formulario de alta (etapa 2) ----------
 const NUEVO = "nuevo";
+const RUBRO_NUEVO = "__rubro_nuevo__";
 
 class FormAlta extends React.Component {
   constructor(props) {
@@ -346,6 +347,7 @@ class FormAlta extends React.Component {
       rubros: [],
       cargandoRubros: true,
       servicioId: "",
+      rubroNuevo: "",
       catalogo: [],
       cargandoCatalogo: false,
       buscar: "",
@@ -379,17 +381,19 @@ class FormAlta extends React.Component {
       nombre: "", descripcion: "", error: "", cargandoCatalogo: !!servicioId,
     });
     if (!servicioId) return;
+    if (servicioId === RUBRO_NUEVO) {
+      // Rubro nuevo: todavía no tiene productos, así que el producto también es nuevo
+      this.setState({ cargandoCatalogo: false, elegido: NUEVO });
+      return;
+    }
     try {
       const datos = await this.props.pedir(`/propietario/catalogo/${servicioId}`);
       // Puede haber llegado otra elección mientras tanto
       if (this.state.servicioId === servicioId) {
         const catalogo = datos.productos || [];
-        const hayDisponibles = catalogo.some((p) => !p.ya_lo_vendo);
-        this.setState({
-          catalogo,
-          cargandoCatalogo: false,
-          elegido: hayDisponibles ? null : NUEVO,
-        });
+        // Cada comercio es independiente: siempre se carga un producto nuevo.
+        // La lista solo muestra lo que el comercio ya tiene en ese rubro.
+        this.setState({ catalogo, cargandoCatalogo: false, elegido: NUEVO });
       }
     } catch (e) {
       this.setState({ cargandoCatalogo: false, error: "No se pudo cargar el catálogo del rubro." });
@@ -414,14 +418,18 @@ class FormAlta extends React.Component {
 
   enviar = async (e) => {
     if (e) e.preventDefault();
-    const { servicioId, elegido, nombre, descripcion, precio, archivo } = this.state;
+    const { servicioId, rubroNuevo, elegido, nombre, descripcion, precio, archivo } = this.state;
+    const esRubroNuevo = servicioId === RUBRO_NUEVO;
     if (!servicioId) return this.setState({ error: "Elegí el rubro." });
+    if (esRubroNuevo && !rubroNuevo.trim()) return this.setState({ error: "Escribí el nombre del rubro nuevo." });
     if (elegido === null) return this.setState({ error: "Elegí un producto de la lista o “Producto nuevo”." });
     if (elegido === NUEVO && !nombre.trim()) return this.setState({ error: "Escribí el nombre del producto." });
     if (!descripcion.trim()) return this.setState({ error: "Escribí una descripción." });
     if (!precio.trim()) return this.setState({ error: "Escribí el precio." });
 
-    const cuerpo = { servicio_id: Number(servicioId), descripcion, precio };
+    const cuerpo = { descripcion, precio };
+    if (esRubroNuevo) cuerpo.rubro_nuevo = rubroNuevo;
+    else cuerpo.servicio_id = Number(servicioId);
     if (elegido === NUEVO) cuerpo.nombre = nombre;
     else cuerpo.trabajador_id = elegido;
 
@@ -440,18 +448,16 @@ class FormAlta extends React.Component {
 
   render() {
     const {
-      rubros, cargandoRubros, servicioId, catalogo, cargandoCatalogo, buscar, elegido,
+      rubros, cargandoRubros, servicioId, rubroNuevo, catalogo, cargandoCatalogo, elegido,
       nombre, descripcion, precio, vista, enviando, error,
     } = this.state;
 
-    const b = quitarTildes(buscar.trim());
-    const visibles = b ? catalogo.filter((p) => quitarTildes(`${p.nombre} ${p.descripcion}`).includes(b)) : catalogo;
 
     return (
       <form className="sm-prop-alta" onSubmit={this.enviar}>
         <h2>➕ Agregar producto</h2>
 
-        <label className="sm-prop-label" htmlFor="alta-rubro">1. Rubro</label>
+        <label className="sm-prop-label" htmlFor="alta-rubro">1. Rubro (uno tuyo o uno nuevo)</label>
         <select
           id="alta-rubro"
           className="sm-prop-campo"
@@ -459,64 +465,43 @@ class FormAlta extends React.Component {
           disabled={cargandoRubros || enviando}
           onChange={(e) => this.elegirRubro(e.target.value)}
         >
-          <option value="">{cargandoRubros ? "Cargando..." : "Elegí el rubro"}</option>
+          <option value="">
+            {cargandoRubros ? "Cargando..." : rubros.length ? "Elegí uno de tus rubros" : "Todavía no tenés rubros"}
+          </option>
           {rubros.map((r) => (
             <option key={r.id} value={r.id}>{r.titulo}</option>
           ))}
+          {!cargandoRubros && <option value={RUBRO_NUEVO}>✳️ Rubro nuevo (no está en la lista)</option>}
         </select>
 
-        {servicioId && (
+        {servicioId === RUBRO_NUEVO && (
           <>
-            <span className="sm-prop-label">2. Producto</span>
-            {cargandoCatalogo ? (
-              <p className="sm-prop-label" style={{ margin: 0 }}>Cargando productos del rubro...</p>
-            ) : (
-              <>
-                {catalogo.length > 6 && (
-                  <input
-                    className="sm-prop-campo"
-                    placeholder="Buscar en el rubro"
-                    value={buscar}
-                    onChange={(e) => this.setState({ buscar: e.target.value })}
-                  />
-                )}
-                <div className="sm-prop-cat">
-                  {visibles.map((p) => (
-                    <button
-                      type="button"
-                      key={p.id}
-                      className={`sm-prop-cat-item${elegido === p.id ? " sm-prop-cat-item--sel" : ""}`}
-                      disabled={p.ya_lo_vendo || enviando}
-                      onClick={() => this.elegirProducto(p)}
-                    >
-                      {p.foto ? <img src={p.foto} alt="" /> : <span className="sm-prop-cat-sin">🖼️</span>}
-                      <span>
-                        {p.nombre}
-                        <small>{p.ya_lo_vendo ? "Ya está en tu comercio" : p.descripcion}</small>
-                      </span>
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    className={`sm-prop-cat-item${elegido === NUEVO ? " sm-prop-cat-item--sel" : ""}`}
-                    disabled={enviando}
-                    onClick={() => this.elegirProducto(NUEVO)}
-                  >
-                    <span className="sm-prop-cat-sin">✳️</span>
-                    <span>
-                      Producto nuevo
-                      <small>No está en la lista: lo creo yo</small>
-                    </span>
-                  </button>
-                </div>
-              </>
-            )}
+            <label className="sm-prop-label" htmlFor="alta-rubro-nuevo">Nombre del rubro nuevo (obligatorio)</label>
+            <input
+              id="alta-rubro-nuevo"
+              className="sm-prop-campo"
+              placeholder="Ej.: Artículos de Limpieza"
+              maxLength={60}
+              required
+              value={rubroNuevo}
+              onChange={(e) => this.setState({ rubroNuevo: e.target.value, error: "" })}
+            />
           </>
+        )}
+
+        {servicioId && servicioId !== RUBRO_NUEVO && (
+          cargandoCatalogo ? (
+            <p className="sm-prop-label" style={{ margin: 0 }}>Cargando tus productos del rubro...</p>
+          ) : catalogo.length > 0 ? (
+            <p className="sm-prop-label" style={{ margin: 0 }}>
+              Ya tenés en este rubro: {catalogo.map((p) => p.nombre).join(", ")}
+            </p>
+          ) : null
         )}
 
         {elegido !== null && (
           <>
-            <span className="sm-prop-label">3. Datos en tu comercio</span>
+            <span className="sm-prop-label">2. Producto nuevo</span>
             {elegido === NUEVO && (
               <>
                 <label className="sm-prop-label" htmlFor="alta-nombre">Nombre (obligatorio)</label>
