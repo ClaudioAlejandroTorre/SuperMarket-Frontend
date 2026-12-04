@@ -5,6 +5,10 @@ import SelectorOficios from "./SelectorOficios";
 import Propietario from "./Propietario";
 import { API_URL } from "./config";
 import laburantesImg from "./assets/Laburantes.png";
+import navidadImg from "./assets/navidad.png";
+
+// Portada navideña: poner en false para volver a la imagen y colores de siempre.
+const NAVIDAD = true;
 import Promos from "./Promos";
 import Opi from "./Opi"; // Ajusta la ruta si está en otra carpeta, ej: './components/Opi'
 
@@ -113,6 +117,29 @@ button { -webkit-tap-highlight-color: transparent; }
   transform: rotate(-2deg);
   animation: sm-entrada .6s .12s cubic-bezier(.2,.8,.2,1) both;
 }
+/* ---------- Portada navideña ---------- */
+.sm-hero--navidad {
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.10) 0%, rgba(255,255,255,0) 60%),
+    linear-gradient(165deg, #8e1a10 0%, #c9341f 42%, #0b4a2b 100%);
+}
+.sm-hero--navidad > *:not(.sm-nieve) { position: relative; z-index: 1; }
+.sm-nieve {
+  position: absolute; inset: -220px 0 0 0; z-index: 0; pointer-events: none;
+  background-image:
+    radial-gradient(circle, rgba(255,255,255,.95) 0 2px, transparent 2.5px),
+    radial-gradient(circle, rgba(255,255,255,.75) 0 1.5px, transparent 2px),
+    radial-gradient(circle, rgba(255,255,255,.55) 0 1px, transparent 1.5px);
+  background-size: 137px 113px, 83px 97px, 59px 71px;
+  background-position: 11px 7px, 47px 61px, 23px 34px;
+  animation: sm-nevar 14s linear infinite;
+}
+@keyframes sm-nevar {
+  from { transform: translateY(0); }
+  to   { transform: translateY(220px); }
+}
+.sm-hero--navidad .sm-hero-img { box-shadow: 0 0 0 3px #ffd43b, 0 12px 28px -10px rgba(0,0,0,.5); }
+
 @keyframes sm-entrada {
   from { opacity: 0; transform: translateY(14px); }
   to   { opacity: 1; transform: none; }
@@ -969,11 +996,16 @@ renderTotalizadorGlobal = () => {
 
     return (
       <div className="sm-page">
-        <header className="sm-hero">
+        <header className={`sm-hero${NAVIDAD ? " sm-hero--navidad" : ""}`}>
+          {NAVIDAD && <span className="sm-nieve" aria-hidden="true" />}
           <h1 className="sm-hero-title">Tienda Virtual del Centro de Compras Calle 12</h1>
           <div className="sm-hero-row">
-            <img className="sm-hero-img" src={laburantesImg} alt="SuperMarket" />
-            <p className="sm-hero-tag">Consultá y hace tu Pedido</p>
+            <img
+              className="sm-hero-img"
+              src={NAVIDAD ? navidadImg : laburantesImg}
+              alt={NAVIDAD ? "Calle 12 Tienda Virtual - Felices Fiestas" : "SuperMarket"}
+            />
+            <p className="sm-hero-tag">Consultá y hace tu Pedido{NAVIDAD ? " 🎄" : ""}</p>
           </div>
         </header>
 
