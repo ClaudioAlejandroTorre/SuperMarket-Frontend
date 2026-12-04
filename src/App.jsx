@@ -187,7 +187,9 @@ button { -webkit-tap-highlight-color: transparent; }
 .sm-brand {
   font-family: var(--display); font-weight: 800; font-size: 20px;
   color: var(--hoja); letter-spacing: -0.02em;
+  min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right;
 }
+.sm-topbar .sm-back { flex: none; }
 .sm-back {
   display: inline-flex; align-items: center; gap: 8px;
   background: var(--blanco); color: var(--hoja-oscuro);
@@ -966,7 +968,7 @@ renderTotalizadorGlobal = () => {
               <button className="sm-back" onClick={() => this.setState({ mostrarOpi: false })}>
                 ⬅ Volver
               </button>
-              <span className="sm-brand">SuperMarket</span>
+              <span className="sm-brand">{this.state.comercio?.nombre || "SuperMarket"}</span>
             </div>
           </div>
 
@@ -989,7 +991,7 @@ renderTotalizadorGlobal = () => {
               <button className="sm-back" onClick={() => this.setState({ value: "", filtroProducto: "", otrabusqueda: true })}>
                 ⬅ Seguir con otro Producto
               </button>
-              <span className="sm-brand">SuperMarket</span>
+              <span className="sm-brand">{this.state.comercio?.nombre || "SuperMarket"}</span>
             </div>
           </div>
 
