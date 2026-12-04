@@ -177,7 +177,7 @@ export default class SelectorOficios extends React.Component {
 
     return (
       <div>
-        <h3 className="sm-sel-title">📌 Elegí el Producto que estás buscando</h3>
+        <h3 className="sm-sel-title">📌 Buscar el Producto </h3>
 
         <div className="sm-input-wrap">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -188,7 +188,7 @@ export default class SelectorOficios extends React.Component {
             type="text"
             ref={this.inputRef}
             className="sm-input"
-            placeholder="Tecleá su primer letra"
+            placeholder="Tecleá su primer letra o hablale al microfono del teclado"
             value={filtro}
             onChange={this.handleFiltro}
           />
