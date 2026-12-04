@@ -143,6 +143,7 @@ textarea.sm-prop-campo { resize: vertical; min-height: 74px; }
 .sm-prop-cat-item:disabled { opacity: .5; cursor: default; }
 .sm-prop-alta-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .sm-prop-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+.sm-prop-tabs { flex-wrap: wrap; }
 .sm-prop-tab {
   flex: 1; font: inherit; font-weight: 800; cursor: pointer; padding: 11px 12px; border-radius: 12px;
   background: var(--blanco, #fff); color: var(--hoja-oscuro, #093b22); border: 1.5px solid var(--linea, #dde6df);
@@ -347,6 +348,208 @@ class TarjetaProducto extends React.Component {
           )}
         </div>
       </article>
+    );
+  }
+}
+
+// ---------- Mi comercio: WhatsApp, dirección y clave ----------
+class PanelComercio extends React.Component {
+  state = {
+    cargando: true,
+    error: "",
+    datos: null,
+    whatsapp: "",
+    direccion: "",
+    localidad: "",
+    guardando: false,
+    mensaje: null,
+    actual: "",
+    nueva: "",
+    repetir: "",
+    cambiando: false,
+    mensajeClave: null,
+  };
+
+  componentDidMount() {
+    this.cargar();
+  }
+
+  cargar = async () => {
+    this.setState({ cargando: true, error: "" });
+    try {
+      const d = await this.props.pedir("/propietario/comercio");
+      this.setState({
+        cargando: false, datos: d,
+        whatsapp: d.whatsapp, direccion: d.direccion, localidad: d.localidad,
+      });
+    } catch (e) {
+      if (e.message !== "Sesión vencida") this.setState({ cargando: false, error: "No se pudieron cargar los datos del comercio." });
+    }
+  };
+
+  guardar = async (e) => {
+    if (e) e.preventDefault();
+    const { whatsapp, direccion, localidad } = this.state;
+    this.setState({ guardando: true, mensaje: null });
+    try {
+      const d = await this.props.pedir("/propietario/comercio", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ whatsapp, direccion, localidad }),
+      });
+      this.setState({
+        guardando: false, datos: d,
+        whatsapp: d.whatsapp, direccion: d.direccion, localidad: d.localidad,
+        mensaje: { tipo: "ok", texto: "✅ Datos guardados" },
+      });
+    } catch (error) {
+      this.setState({ guardando: false, mensaje: { tipo: "error", texto: "⚠️ " + (error.message || "No se pudo guardar") } });
+    }
+  };
+
+  cambiarClave = async (e) => {
+    if (e) e.preventDefault();
+    const { actual, nueva, repetir } = this.state;
+    if (!actual || !nueva) {
+      this.setState({ mensajeClave: { tipo: "error", texto: "⚠️ Completá la clave actual y la nueva." } });
+      return;
+    }
+    if (nueva !== repetir) {
+      this.setState({ mensajeClave: { tipo: "error", texto: "⚠️ La clave nueva y su repetición no coinciden." } });
+      return;
+    }
+    this.setState({ cambiando: true, mensajeClave: null });
+    try {
+      await this.props.pedir("/propietario/clave", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ actual, nueva }),
+      });
+      this.setState({
+        cambiando: false, actual: "", nueva: "", repetir: "",
+        mensajeClave: { tipo: "ok", texto: "✅ Clave cambiada. La próxima vez ingresá con la nueva." },
+      });
+    } catch (error) {
+      this.setState({ cambiando: false, mensajeClave: { tipo: "error", texto: "⚠️ " + (error.message || "No se pudo cambiar") } });
+    }
+  };
+
+  render() {
+    const {
+      cargando, error, datos, whatsapp, direccion, localidad, guardando, mensaje,
+      actual, nueva, repetir, cambiando, mensajeClave,
+    } = this.state;
+
+    if (cargando) {
+      return (
+        <div className="sm-block">
+          <div className="sm-spinner" />
+          <p className="sm-status--muted" style={{ margin: 0 }}>Cargando datos del comercio...</p>
+        </div>
+      );
+    }
+    if (error) {
+      return (
+        <div className="sm-block">
+          <p>{error}</p>
+          <button className="sm-btn" onClick={this.cargar}>Reintentar</button>
+        </div>
+      );
+    }
+
+    return (
+      <>
+        <form className="sm-prop-alta" onSubmit={this.guardar}>
+          <h2>📲 WhatsApp para pedidos</h2>
+          {datos && !datos.tiene_whatsapp && (
+            <p className="sm-prop-error">
+              Todavía no tenés WhatsApp cargado: tus clientes no pueden enviarte pedidos.
+            </p>
+          )}
+          <label className="sm-prop-label" htmlFor="mc-wa">Número de celular con código de área</label>
+          <input
+            id="mc-wa"
+            className="sm-prop-campo"
+            inputMode="tel"
+            placeholder="Ej.: 221 592-9729"
+            value={whatsapp}
+            onChange={(e) => this.setState({ whatsapp: e.target.value, mensaje: null })}
+          />
+          <p className="sm-prop-label" style={{ margin: 0 }}>
+            Podés escribirlo como quieras (con o sin 0, 15, espacios o guiones): se guarda en el formato de WhatsApp.
+            Si lo dejás vacío, dejás de recibir pedidos.
+          </p>
+
+          <h2 style={{ marginTop: 10 }}>📍 Dirección</h2>
+          <label className="sm-prop-label" htmlFor="mc-dir">Calle y número</label>
+          <input
+            id="mc-dir"
+            className="sm-prop-campo"
+            maxLength={120}
+            placeholder="Ej.: Calle 12 N° 850"
+            value={direccion}
+            onChange={(e) => this.setState({ direccion: e.target.value, mensaje: null })}
+          />
+          <label className="sm-prop-label" htmlFor="mc-loc">Localidad</label>
+          <input
+            id="mc-loc"
+            className="sm-prop-campo"
+            maxLength={80}
+            placeholder="Ej.: La Plata"
+            value={localidad}
+            onChange={(e) => this.setState({ localidad: e.target.value, mensaje: null })}
+          />
+
+          <div className="sm-prop-alta-btns">
+            <button type="submit" className="sm-prop-guardar" style={{ marginLeft: 0 }} disabled={guardando}>
+              {guardando ? "Guardando..." : "Guardar datos"}
+            </button>
+          </div>
+          {mensaje && <p className={mensaje.tipo === "ok" ? "sm-prop-ok" : "sm-prop-error"}>{mensaje.texto}</p>}
+        </form>
+
+        <form className="sm-prop-alta" onSubmit={this.cambiarClave}>
+          <h2>🔑 Cambiar la clave del panel</h2>
+          <label className="sm-prop-label" htmlFor="mc-actual">Clave actual</label>
+          <input
+            id="mc-actual"
+            type="password"
+            autoComplete="current-password"
+            className="sm-prop-campo"
+            value={actual}
+            onChange={(e) => this.setState({ actual: e.target.value, mensajeClave: null })}
+          />
+          <label className="sm-prop-label" htmlFor="mc-nueva">Clave nueva (mínimo 6 caracteres)</label>
+          <input
+            id="mc-nueva"
+            type="password"
+            autoComplete="new-password"
+            className="sm-prop-campo"
+            value={nueva}
+            onChange={(e) => this.setState({ nueva: e.target.value, mensajeClave: null })}
+          />
+          <label className="sm-prop-label" htmlFor="mc-repetir">Repetí la clave nueva</label>
+          <input
+            id="mc-repetir"
+            type="password"
+            autoComplete="new-password"
+            className="sm-prop-campo"
+            value={repetir}
+            onChange={(e) => this.setState({ repetir: e.target.value, mensajeClave: null })}
+          />
+          <p className="sm-prop-label" style={{ margin: 0 }}>
+            No distingue mayúsculas, espacios ni guiones. Al cambiarla se cierran las otras sesiones abiertas.
+          </p>
+          <div className="sm-prop-alta-btns">
+            <button type="submit" className="sm-prop-guardar" style={{ marginLeft: 0 }} disabled={cambiando}>
+              {cambiando ? "Cambiando..." : "Cambiar clave"}
+            </button>
+          </div>
+          {mensajeClave && (
+            <p className={mensajeClave.tipo === "ok" ? "sm-prop-ok" : "sm-prop-error"}>{mensajeClave.texto}</p>
+          )}
+        </form>
+      </>
     );
   }
 }
@@ -1128,9 +1331,27 @@ export default class Propietario extends React.Component {
           >
             📣 Promociones
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={vista === "comercio"}
+            className={`sm-prop-tab${vista === "comercio" ? " sm-prop-tab--sel" : ""}`}
+            onClick={() => this.setState({ vista: "comercio" })}
+          >
+            ⚙️ Mi comercio
+          </button>
         </div>
       </>
     );
+
+    if (vista === "comercio") {
+      return (
+        <>
+          {encabezado}
+          <PanelComercio pedir={this.pedir} />
+        </>
+      );
+    }
 
     if (vista === "promociones") {
       return (
