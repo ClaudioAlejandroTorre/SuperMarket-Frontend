@@ -209,8 +209,8 @@ export default class SelectorOficios extends React.Component {
               className={`sm-option${value === item ? " sm-option--sel" : ""}`}
               onClick={() =>
                 habilitado &&
-                // Si el rubro apareció por un producto, se pasa lo tecleado para mostrar solo los que coinciden
-                setValue(item, detalles[item] ? filtro.trim() : "")
+                // Se pasa lo tecleado para mostrar primero los productos que coinciden
+                setValue(item, filtro.trim())
               }
               disabled={!habilitado}
             >

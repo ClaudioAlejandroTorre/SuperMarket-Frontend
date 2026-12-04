@@ -26,13 +26,18 @@ const RELLENO = new Set([
 const normalizar = (t) =>
   String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-const coincideProducto = (item, buscado) => {
+// nivel: "nombre" | "descripcion" (nombre + descripción) | "todo" (también el rubro)
+const coincideProducto = (item, buscado, nivel = "todo") => {
   const partes = normalizar(buscado).split(/[^a-z0-9]+/).filter(Boolean);
   if (partes.length === 0) return true;
   const utiles = partes.length > 1 ? partes.filter((p) => !RELLENO.has(p)) : partes;
   const tokens = utiles.length ? utiles : partes;
   // Igual que el servidor: también cuentan las palabras del rubro (ej.: "yerba taragui")
-  const palabras = normalizar(`${item.nombre} ${item.penales} ${item.servicio}`).split(/[^a-z0-9]+/).filter(Boolean);
+  const texto =
+    nivel === "nombre" ? item.nombre
+    : nivel === "descripcion" ? `${item.nombre} ${item.penales}`
+    : `${item.nombre} ${item.penales} ${item.servicio}`;
+  const palabras = normalizar(texto).split(/[^a-z0-9]+/).filter(Boolean);
   return tokens.every((tok) => palabras.some((w) => w.startsWith(tok)));
 };
 
@@ -212,10 +217,18 @@ export default class Appi extends React.Component {
   render() {
     const { mostrarInputClave, claveInput, resultados } = this.state;
     const filtro = (this.props.filtroProducto || "").trim();
-    const coincidentes = filtro ? resultados.filter((item) => coincideProducto(item, filtro)) : resultados;
-    // Si por algún motivo no coincide ninguno, se muestra todo el rubro con un aviso
-    const filtrando = filtro && coincidentes.length > 0 && coincidentes.length < resultados.length;
-    const sinCoincidencias = filtro && resultados.length > 0 && coincidentes.length === 0;
+    // Se muestran primero los que coinciden por el NOMBRE; si ninguno, por la DESCRIPCIÓN;
+    // con varias palabras, también contando el rubro ("yerba taragui").
+    // Si no coincide ningún producto (se buscó el rubro, ej. "beb" -> Bebidas), se muestra el rubro completo.
+    let coincidentes = [];
+    if (filtro) {
+      for (const nivel of ["nombre", "descripcion", "todo"]) {
+        if (nivel === "todo" && filtro.split(/\s+/).length < 2) break;
+        coincidentes = resultados.filter((item) => coincideProducto(item, filtro, nivel));
+        if (coincidentes.length > 0) break;
+      }
+    }
+    const filtrando = coincidentes.length > 0 && coincidentes.length < resultados.length;
     const visibles = filtrando ? coincidentes : resultados;
 
     return (
@@ -241,11 +254,6 @@ export default class Appi extends React.Component {
                 {visibles.length} {visibles.length === 1 ? "opción" : "opciones"}
               </span>
             </div>
-            {sinCoincidencias && (
-              <div className="sm-filtro">
-                <span>No hay productos que coincidan exactamente con “{filtro}”: te mostramos todo el rubro.</span>
-              </div>
-            )}
             {filtrando && (
               <div className="sm-filtro">
                 <span>🔍 Coinciden con “{filtro}”</span>
