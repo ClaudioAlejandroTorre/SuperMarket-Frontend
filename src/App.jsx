@@ -283,6 +283,15 @@ button { -webkit-tap-highlight-color: transparent; }
   letter-spacing: -0.02em; margin: 0; color: var(--hoja-oscuro);
 }
 .sm-list-count { color: var(--apagado); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.sm-filtro {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px;
+  background: var(--hoja-claro); color: var(--hoja-oscuro); border-radius: 10px;
+  padding: 8px 12px; margin: 8px 0 0; font-size: 14px; font-weight: 600;
+}
+.sm-filtro button {
+  background: var(--blanco); color: var(--hoja-oscuro); border: 1.5px solid var(--hoja);
+  border-radius: 999px; padding: 5px 12px; font-weight: 700; font-size: 13px; cursor: pointer;
+}
 
 .sm-grid {
   display: grid; gap: 12px; padding: 12px 0 0;
@@ -611,6 +620,7 @@ export default class App extends React.Component {
       trabajadorId: null, carrito: {}, mostrarCarrito: false,
       pedidoPendiente: false, mostrarAvisoCambio: false, enviandoPedido: false,
       errorPedido: "",
+      filtroProducto: "",
     };
   }
 
@@ -976,7 +986,7 @@ renderTotalizadorGlobal = () => {
         <div className="sm-page">
           <div className="sm-topbar">
             <div className="sm-topbar-in">
-              <button className="sm-back" onClick={() => this.setState({ value: "", otrabusqueda: true })}>
+              <button className="sm-back" onClick={() => this.setState({ value: "", filtroProducto: "", otrabusqueda: true })}>
                 ⬅ Seguir con otro Producto
               </button>
               <span className="sm-brand">SuperMarket</span>
@@ -988,6 +998,8 @@ renderTotalizadorGlobal = () => {
             tieneAcceso={this.state.value} userLatitud={this.state.latitud} userLongitud={this.state.longitud}
             carrito={this.state.carrito} onAgregarUnidad={this.agregarUnidadCarrito}
             onQuitarUnidad={this.quitarUnidadCarrito}
+            filtroProducto={this.state.filtroProducto}
+            onVerTodo={() => this.setState({ filtroProducto: "" })}
           />
           {this.renderTotalizadorGlobal()}
         </div>
@@ -1046,7 +1058,7 @@ renderTotalizadorGlobal = () => {
               </div>
               <SelectorOficios
                 comercioId={this.state.comercio?.id}
-                value={this.state.value} setValue={(val) => this.setState({ value: val })}
+                value={this.state.value} setValue={(val, filtro) => this.setState({ value: val, filtroProducto: filtro || "" })}
                 habilitado={true} otrabusqueda={this.state.otrabusqueda}
                 onUbicacionObtenida={this.guardarUbicacion} latitud={this.state.latitud} longitud={this.state.longitud}
               />

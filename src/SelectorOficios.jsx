@@ -177,7 +177,7 @@ export default class SelectorOficios extends React.Component {
 
     return (
       <div>
-        <h3 className="sm-sel-title">📌 Busca el Producto</h3>
+        <h3 className="sm-sel-title">📌 Elegí el Producto que estás buscando</h3>
 
         <div className="sm-input-wrap">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -207,7 +207,11 @@ export default class SelectorOficios extends React.Component {
             <button
               key={`${item}-${index}`}
               className={`sm-option${value === item ? " sm-option--sel" : ""}`}
-              onClick={() => habilitado && setValue(item)}
+              onClick={() =>
+                habilitado &&
+                // Si el rubro apareció por un producto, se pasa lo tecleado para mostrar solo los que coinciden
+                setValue(item, detalles[item] ? filtro.trim() : "")
+              }
               disabled={!habilitado}
             >
               <span style={{ textAlign: "left" }}>

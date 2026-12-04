@@ -16,6 +16,26 @@ const calcularDistanciaKm = (lat1, lon1, lat2, lon2) => {
   return R * c;
 };
 
+// Misma regla que el buscador: cada palabra tecleada es el comienzo de alguna palabra
+// del nombre o la descripción del producto (sin importar tildes ni mayúsculas).
+const RELLENO = new Set([
+  "y", "e", "o", "u", "de", "del", "la", "las", "el", "los", "con", "para", "en", "a", "al", "por", "sin",
+  "quiero", "busco", "buscando", "necesito", "dame", "hay", "tenes", "tienen", "comprar",
+  "pedir", "favor", "me", "un", "una", "unos", "unas", "lo", "mi", "algo", "queria", "quisiera",
+]);
+const normalizar = (t) =>
+  String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+const coincideProducto = (item, buscado) => {
+  const partes = normalizar(buscado).split(/[^a-z0-9]+/).filter(Boolean);
+  if (partes.length === 0) return true;
+  const utiles = partes.length > 1 ? partes.filter((p) => !RELLENO.has(p)) : partes;
+  const tokens = utiles.length ? utiles : partes;
+  // Igual que el servidor: también cuentan las palabras del rubro (ej.: "yerba taragui")
+  const palabras = normalizar(`${item.nombre} ${item.penales} ${item.servicio}`).split(/[^a-z0-9]+/).filter(Boolean);
+  return tokens.every((tok) => palabras.some((w) => w.startsWith(tok)));
+};
+
 export default class Appi extends React.Component {
   state = {
     token: null,
@@ -191,6 +211,12 @@ export default class Appi extends React.Component {
 
   render() {
     const { mostrarInputClave, claveInput, resultados } = this.state;
+    const filtro = (this.props.filtroProducto || "").trim();
+    const coincidentes = filtro ? resultados.filter((item) => coincideProducto(item, filtro)) : resultados;
+    // Si por algún motivo no coincide ninguno, se muestra todo el rubro con un aviso
+    const filtrando = filtro && coincidentes.length > 0 && coincidentes.length < resultados.length;
+    const sinCoincidencias = filtro && resultados.length > 0 && coincidentes.length === 0;
+    const visibles = filtrando ? coincidentes : resultados;
 
     return (
       <div className="sm-list">
@@ -212,11 +238,24 @@ export default class Appi extends React.Component {
             <div className="sm-list-head">
               <h2 className="sm-list-title">{this.props.tieneAcceso}</h2>
               <span className="sm-list-count">
-                {resultados.length} {resultados.length === 1 ? "opción" : "opciones"}
+                {visibles.length} {visibles.length === 1 ? "opción" : "opciones"}
               </span>
             </div>
+            {sinCoincidencias && (
+              <div className="sm-filtro">
+                <span>No hay productos que coincidan exactamente con “{filtro}”: te mostramos todo el rubro.</span>
+              </div>
+            )}
+            {filtrando && (
+              <div className="sm-filtro">
+                <span>🔍 Coinciden con “{filtro}”</span>
+                <button type="button" onClick={this.props.onVerTodo}>
+                  Ver todo el rubro ({resultados.length})
+                </button>
+              </div>
+            )}
             <div className="sm-grid">
-              {resultados.map((item) => this.renderProducto(item))}
+              {visibles.map((item) => this.renderProducto(item))}
             </div>
           </>
         ) : (
