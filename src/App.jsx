@@ -988,9 +988,7 @@ renderTotalizadorGlobal = () => {
 
         <Promos comercio={this.state.comercio} />
 
-        <footer className="sm-pie">
-          Consultas: <strong>tienda.centro de comprasCalle12@gmail.com</strong>
-        </footer>
+
 
         {this.renderTotalizadorGlobal()}
       </div>
