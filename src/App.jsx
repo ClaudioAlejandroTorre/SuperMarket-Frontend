@@ -236,6 +236,10 @@ button { -webkit-tap-highlight-color: transparent; }
   transition: background .15s, color .15s;
 }
 .sm-comercio-cambiar:hover { background: var(--hoja); color: #fff; }
+.sm-comercio-btns { display: flex; gap: 8px; flex: none; }
+@media (max-width: 380px) {
+  .sm-comercio-actual { flex-wrap: wrap; }
+}
 
 /* ---------- Listado de productos (Appi) ---------- */
 .sm-list { max-width: 1120px; margin: 0 auto; padding: 8px 16px 0; }
@@ -844,7 +848,6 @@ renderTotalizadorGlobal = () => {
             tieneAcceso={this.state.value} userLatitud={this.state.latitud} userLongitud={this.state.longitud}
             carrito={this.state.carrito} onAgregarUnidad={this.agregarUnidadCarrito}
             onQuitarUnidad={this.quitarUnidadCarrito}
-            onVerOpiniones={() => this.setState({ mostrarOpi: true })}
           />
           {this.renderTotalizadorGlobal()}
         </div>
@@ -878,12 +881,20 @@ renderTotalizadorGlobal = () => {
             <>
               <div className="sm-comercio-actual">
                 <span>🏪 <strong>{this.state.comercio?.nombre}</strong></span>
-                <button
-                  className="sm-comercio-cambiar"
-                  onClick={this.solicitarCambioComercio}
-                >
-                  Cambiar
-                </button>
+                <div className="sm-comercio-btns">
+                  <button
+                    className="sm-comercio-cambiar"
+                    onClick={() => this.setState({ mostrarOpi: true })}
+                  >
+                    💬 Opiniones
+                  </button>
+                  <button
+                    className="sm-comercio-cambiar"
+                    onClick={this.solicitarCambioComercio}
+                  >
+                    Cambiar
+                  </button>
+                </div>
               </div>
               <SelectorOficios
                 comercioId={this.state.comercio?.id}
