@@ -6,6 +6,7 @@ import { API_URL } from "./config";
 // La seguridad la hace el servidor: acá solo se muestra lo que el servidor permite.
 
 const CLAVE_TOKEN = "sm_prop_token";
+const CLAVE_ADMIN = "sm_admin_token";
 
 const quitarTildes = (str) =>
   (str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -159,6 +160,21 @@ textarea.sm-prop-campo { resize: vertical; min-height: 74px; }
 .sm-prop-promo-campos { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .sm-prop-check { display: flex; align-items: center; gap: 8px; font-weight: 700; }
 @media (max-width: 620px) { .sm-prop-promo { grid-template-columns: 1fr; } }
+.sm-prop-admin-link {
+  background: none; border: 0; padding: 4px 0 0; cursor: pointer; font: inherit;
+  color: var(--apagado, #5d6e64); font-size: 13px; font-weight: 600; text-decoration: underline;
+}
+.sm-prop-head--admin { background: #12201a; }
+.sm-adm-com {
+  background: var(--blanco, #fff); border: 1px solid var(--linea, #dde6df); border-radius: 14px;
+  padding: 14px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px;
+}
+.sm-adm-com--off { opacity: .6; }
+.sm-adm-com h3 { margin: 0; font-family: var(--display, system-ui); font-size: 18px; }
+.sm-adm-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--apagado, #5d6e64); font-weight: 600; }
+.sm-adm-badge { border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 800; }
+.sm-adm-badge--on { background: var(--hoja-claro, #e4f1e8); color: var(--hoja-oscuro, #093b22); }
+.sm-adm-badge--off { background: #fdecea; color: var(--tomate-oscuro, #c9341f); }
 .sm-prop-no {
   font: inherit; font-weight: 700; cursor: pointer; border-radius: 999px;
   background: #fff; color: var(--tinta, #12201a); border: 1.5px solid var(--linea, #dde6df); padding: 9px 16px;
@@ -348,6 +364,212 @@ class TarjetaProducto extends React.Component {
           )}
         </div>
       </article>
+    );
+  }
+}
+
+// ---------- Administrador: crear y gestionar comercios ----------
+class TarjetaComercioAdmin extends React.Component {
+  state = { clave: "", mostrarClave: false, guardando: false, mensaje: null };
+
+  cambiar = async (cuerpo, aviso) => {
+    this.setState({ guardando: true, mensaje: null });
+    try {
+      const c = await this.props.pedir(`/admin/comercios/${this.props.comercio.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(cuerpo),
+      });
+      this.props.onCambiado(c);
+      this.setState({ guardando: false, clave: "", mostrarClave: false, mensaje: { tipo: "ok", texto: aviso } });
+    } catch (error) {
+      this.setState({ guardando: false, mensaje: { tipo: "error", texto: "⚠️ " + (error.message || "No se pudo guardar") } });
+    }
+  };
+
+  render() {
+    const { comercio: c } = this.props;
+    const { clave, mostrarClave, guardando, mensaje } = this.state;
+    return (
+      <article className={`sm-adm-com${c.activo ? "" : " sm-adm-com--off"}`}>
+        <h3>
+          {c.nombre}{" "}
+          <span className={`sm-adm-badge ${c.activo ? "sm-adm-badge--on" : "sm-adm-badge--off"}`}>
+            {c.activo ? "Activo" : "Oculto"}
+          </span>
+        </h3>
+        <div className="sm-adm-meta">
+          <span>🛒 {c.productos} {c.productos === 1 ? "producto" : "productos"}</span>
+          <span>📲 {c.tiene_whatsapp ? c.whatsapp : "Sin WhatsApp"}</span>
+          {(c.direccion || c.localidad) && <span>📍 {[c.direccion, c.localidad].filter(Boolean).join(", ")}</span>}
+        </div>
+
+        <div className="sm-prop-fila">
+          <button
+            type="button"
+            className={c.activo ? "sm-prop-quitar" : "sm-prop-guardar"}
+            style={{ marginLeft: 0 }}
+            disabled={guardando}
+            onClick={() =>
+              this.cambiar(
+                { activo: !c.activo },
+                c.activo ? "✅ Oculto: ya no aparece en la tienda ni puede entrar al panel." : "✅ Activo otra vez."
+              )
+            }
+          >
+            {c.activo ? "Ocultar comercio" : "Activar comercio"}
+          </button>
+          {!mostrarClave && (
+            <button type="button" className="sm-prop-no" disabled={guardando} onClick={() => this.setState({ mostrarClave: true, mensaje: null })}>
+              🔑 Nueva clave
+            </button>
+          )}
+        </div>
+
+        {mostrarClave && (
+          <div className="sm-prop-fila">
+            <input
+              className="sm-prop-campo"
+              style={{ flex: 1, minWidth: 160 }}
+              placeholder="Clave nueva (mínimo 6)"
+              value={clave}
+              onChange={(e) => this.setState({ clave: e.target.value, mensaje: null })}
+            />
+            <button
+              type="button"
+              className="sm-prop-guardar"
+              style={{ marginLeft: 0 }}
+              disabled={guardando || !clave.trim()}
+              onClick={() => this.cambiar({ clave }, `✅ Clave cambiada. Pasale la nueva a ${c.nombre}.`)}
+            >
+              Guardar clave
+            </button>
+            <button type="button" className="sm-prop-no" disabled={guardando} onClick={() => this.setState({ mostrarClave: false, clave: "" })}>
+              Cancelar
+            </button>
+          </div>
+        )}
+        {mensaje && <p className={mensaje.tipo === "ok" ? "sm-prop-ok" : "sm-prop-error"}>{mensaje.texto}</p>}
+      </article>
+    );
+  }
+}
+
+class PanelAdmin extends React.Component {
+  state = {
+    comercios: [], cargando: true, error: "",
+    nombre: "", clave: "", whatsapp: "", direccion: "", localidad: "",
+    creando: false, mensaje: null,
+  };
+
+  componentDidMount() {
+    this.cargar();
+  }
+
+  pedir = async (ruta, opciones = {}) => {
+    const cabeceras = { ...(opciones.headers || {}), Authorization: `Bearer ${this.props.token}` };
+    const respuesta = await fetch(`${API_URL}${ruta}`, { ...opciones, headers: cabeceras });
+    if (respuesta.status === 401) {
+      this.props.onSalir("Tu sesión de administrador venció. Ingresá de nuevo.");
+      throw new Error("Sesión vencida");
+    }
+    let datos = null;
+    try { datos = await respuesta.json(); } catch (e) { /* sin cuerpo */ }
+    if (!respuesta.ok) {
+      const detalle = datos && datos.detail;
+      throw new Error(typeof detalle === "string" ? detalle : "Error del servidor");
+    }
+    return datos;
+  };
+
+  cargar = async () => {
+    this.setState({ cargando: true, error: "" });
+    try {
+      const datos = await this.pedir("/admin/comercios");
+      this.setState({ comercios: datos.comercios || [], cargando: false });
+    } catch (e) {
+      if (e.message !== "Sesión vencida") this.setState({ cargando: false, error: "No se pudieron cargar los comercios." });
+    }
+  };
+
+  crear = async (e) => {
+    if (e) e.preventDefault();
+    const { nombre, clave, whatsapp, direccion, localidad } = this.state;
+    if (!nombre.trim() || !clave.trim()) {
+      this.setState({ mensaje: { tipo: "error", texto: "⚠️ El nombre y la clave son obligatorios." } });
+      return;
+    }
+    this.setState({ creando: true, mensaje: null });
+    try {
+      const c = await this.pedir("/admin/comercios", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nombre, clave, whatsapp, direccion, localidad }),
+      });
+      this.setState((st) => ({
+        creando: false,
+        comercios: [...st.comercios, c].sort((a, b) => a.nombre.localeCompare(b.nombre)),
+        nombre: "", clave: "", whatsapp: "", direccion: "", localidad: "",
+        mensaje: { tipo: "ok", texto: `✅ ${c.nombre} creado. Pasale su clave para que entre al panel y cargue sus productos.` },
+      }));
+    } catch (error) {
+      this.setState({ creando: false, mensaje: { tipo: "error", texto: "⚠️ " + (error.message || "No se pudo crear") } });
+    }
+  };
+
+  cambiado = (c) => this.setState((st) => ({ comercios: st.comercios.map((x) => (x.id === c.id ? c : x)) }));
+
+  render() {
+    const { comercios, cargando, error, nombre, clave, whatsapp, direccion, localidad, creando, mensaje } = this.state;
+    return (
+      <>
+        <header className="sm-prop-head sm-prop-head--admin">
+          <div>
+            <span className="sm-prop-kicker">Administración</span>
+            <h1>Comercios</h1>
+          </div>
+          <button className="sm-prop-salir" onClick={() => this.props.onSalir("")}>Salir</button>
+        </header>
+
+        <form className="sm-prop-alta" onSubmit={this.crear}>
+          <h2>➕ Nuevo comercio</h2>
+          <label className="sm-prop-label" htmlFor="ad-nombre">Nombre (obligatorio)</label>
+          <input id="ad-nombre" className="sm-prop-campo" maxLength={60} placeholder="Ej.: Almacén Don José"
+            value={nombre} onChange={(e) => this.setState({ nombre: e.target.value, mensaje: null })} />
+          <label className="sm-prop-label" htmlFor="ad-clave">Clave inicial del panel (obligatoria, mínimo 6)</label>
+          <input id="ad-clave" className="sm-prop-campo" maxLength={64} placeholder="Se la pasás al comerciante; después la puede cambiar"
+            value={clave} onChange={(e) => this.setState({ clave: e.target.value, mensaje: null })} />
+          <label className="sm-prop-label" htmlFor="ad-wa">WhatsApp para pedidos (opcional)</label>
+          <input id="ad-wa" className="sm-prop-campo" inputMode="tel" placeholder="Ej.: 221 592-9729"
+            value={whatsapp} onChange={(e) => this.setState({ whatsapp: e.target.value, mensaje: null })} />
+          <label className="sm-prop-label" htmlFor="ad-dir">Dirección (opcional)</label>
+          <input id="ad-dir" className="sm-prop-campo" maxLength={120} placeholder="Ej.: Calle 12 N° 900"
+            value={direccion} onChange={(e) => this.setState({ direccion: e.target.value, mensaje: null })} />
+          <label className="sm-prop-label" htmlFor="ad-loc">Localidad (opcional)</label>
+          <input id="ad-loc" className="sm-prop-campo" maxLength={80} placeholder="Ej.: La Plata"
+            value={localidad} onChange={(e) => this.setState({ localidad: e.target.value, mensaje: null })} />
+          <div className="sm-prop-alta-btns">
+            <button type="submit" className="sm-prop-guardar" style={{ marginLeft: 0 }} disabled={creando}>
+              {creando ? "Creando..." : "Crear comercio"}
+            </button>
+          </div>
+          {mensaje && <p className={mensaje.tipo === "ok" ? "sm-prop-ok" : "sm-prop-error"}>{mensaje.texto}</p>}
+        </form>
+
+        <h2 className="sm-prop-rubro">Comercios existentes</h2>
+        {cargando ? (
+          <div className="sm-block"><div className="sm-spinner" /></div>
+        ) : error ? (
+          <div className="sm-block">
+            <p>{error}</p>
+            <button className="sm-btn" onClick={this.cargar}>Reintentar</button>
+          </div>
+        ) : (
+          comercios.map((c) => (
+            <TarjetaComercioAdmin key={c.id} comercio={c} pedir={this.pedir} onCambiado={this.cambiado} />
+          ))
+        )}
+      </>
     );
   }
 }
@@ -1108,6 +1330,11 @@ export default class Propietario extends React.Component {
       mostrarAlta: false,
       avisoAlta: "",
       vista: "productos",
+      adminToken: (() => { try { return sessionStorage.getItem(CLAVE_ADMIN); } catch (e) { return null; } })(),
+      modoAdmin: false,
+      claveAdmin: "",
+      ingresandoAdmin: false,
+      errorAdmin: "",
     };
   }
 
@@ -1260,6 +1487,62 @@ export default class Propietario extends React.Component {
     }));
   };
 
+  // ---------- Administrador ----------
+  ingresarAdmin = async (e) => {
+    if (e) e.preventDefault();
+    const { claveAdmin } = this.state;
+    if (!claveAdmin.trim()) {
+      this.setState({ errorAdmin: "Escribí la clave de administrador." });
+      return;
+    }
+    this.setState({ ingresandoAdmin: true, errorAdmin: "" });
+    try {
+      const respuesta = await fetch(`${API_URL}/admin/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ clave: claveAdmin }),
+      });
+      let datos = null;
+      try { datos = await respuesta.json(); } catch (err) { /* sin cuerpo */ }
+      if (!respuesta.ok) throw new Error(datos && typeof datos.detail === "string" ? datos.detail : "No se pudo ingresar");
+      try { sessionStorage.setItem(CLAVE_ADMIN, datos.token); } catch (err) { /* sin almacenamiento */ }
+      this.setState({ adminToken: datos.token, claveAdmin: "", ingresandoAdmin: false });
+    } catch (error) {
+      this.setState({ ingresandoAdmin: false, errorAdmin: error.message || "No se pudo ingresar." });
+    }
+  };
+
+  salirAdmin = (mensaje = "") => {
+    try { sessionStorage.removeItem(CLAVE_ADMIN); } catch (e) { /* sin almacenamiento */ }
+    this.setState({ adminToken: null, modoAdmin: !!mensaje, errorAdmin: mensaje });
+    if (!this.state.comercios.length) this.cargarComercios();
+  };
+
+  renderLoginAdmin() {
+    const { claveAdmin, ingresandoAdmin, errorAdmin } = this.state;
+    return (
+      <form className="sm-prop-login" onSubmit={this.ingresarAdmin}>
+        <h1>Administración</h1>
+        <label className="sm-prop-label" htmlFor="adm-clave">Clave de administrador</label>
+        <input
+          id="adm-clave"
+          className="sm-prop-campo"
+          type="password"
+          autoComplete="current-password"
+          value={claveAdmin}
+          onChange={(e) => this.setState({ claveAdmin: e.target.value, errorAdmin: "" })}
+        />
+        {errorAdmin && <p className="sm-prop-error">{errorAdmin}</p>}
+        <button className="sm-btn" type="submit" disabled={ingresandoAdmin}>
+          {ingresandoAdmin ? "Ingresando..." : "Ingresar"}
+        </button>
+        <button type="button" className="sm-prop-admin-link" onClick={() => this.setState({ modoAdmin: false, errorAdmin: "" })}>
+          ← Volver al ingreso de comercios
+        </button>
+      </form>
+    );
+  }
+
   // ---------- Pantallas ----------
   renderLogin() {
     const { comercios, cargandoComercios, comercioId, clave, ingresando, errorLogin } = this.state;
@@ -1295,6 +1578,9 @@ export default class Propietario extends React.Component {
 
         <button className="sm-btn" type="submit" disabled={ingresando}>
           {ingresando ? "Ingresando..." : "Ingresar"}
+        </button>
+        <button type="button" className="sm-prop-admin-link" onClick={() => this.setState({ modoAdmin: true, errorLogin: "" })}>
+          🔐 Entrar como administrador
         </button>
       </form>
     );
@@ -1437,7 +1723,15 @@ export default class Propietario extends React.Component {
     return (
       <div className="sm-prop">
         <style>{CSS}</style>
-        {this.state.token ? this.renderLista() : this.renderLogin()}
+        {this.state.adminToken ? (
+          <PanelAdmin token={this.state.adminToken} onSalir={this.salirAdmin} />
+        ) : this.state.token ? (
+          this.renderLista()
+        ) : this.state.modoAdmin ? (
+          this.renderLoginAdmin()
+        ) : (
+          this.renderLogin()
+        )}
       </div>
     );
   }
