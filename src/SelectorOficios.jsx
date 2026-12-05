@@ -1,5 +1,6 @@
 import React from "react";
 import { API_URL } from "./config";
+import { ProductoCard, aItem, filtrarCercanos } from "./Appi";
 
 // Los estilos están en la hoja global que inyecta App.jsx (clases "sm-...").
 
@@ -39,6 +40,8 @@ export default class SelectorOficios extends React.Component {
       filtro: "",
       oficiosFiltrados: [],
       detalles: {},
+      productos: [],   // con comercio elegido: tarjetas de productos encontrados
+      rubros: [],      // rubros relacionados, para "ver todo el rubro"
       cargando: false,
     };
   }
@@ -102,7 +105,7 @@ export default class SelectorOficios extends React.Component {
 
     if (filtroLimpio === "") {
       if (this.controladorFetch) this.controladorFetch.abort();
-      this.setState({ oficiosFiltrados: [], detalles: {}, cargando: false });
+      this.setState({ oficiosFiltrados: [], detalles: {}, productos: [], rubros: [], cargando: false });
       return;
     }
 
@@ -113,8 +116,26 @@ export default class SelectorOficios extends React.Component {
       this.setState({ cargando: true });
 
       try {
-        // Con comercio elegido: solo los rubros que ese comercio vende
         const { comercioId } = this.props;
+
+        // Con comercio elegido: se muestran directamente las tarjetas de los productos
+        if (comercioId != null) {
+          const respuesta = await fetch(
+            `${API_URL}/comercios/${comercioId}/buscar?q=${encodeURIComponent(filtroLimpio)}`,
+            { signal: this.controladorFetch.signal }
+          );
+          if (!respuesta.ok) throw new Error("Error al buscar productos");
+          const datos = await respuesta.json();
+          const lat = this.state.latitud ?? this.props.latitud;
+          const lon = this.state.longitud ?? this.props.longitud;
+          const productos = filtrarCercanos(datos.productos || [], lat, lon).map((p) => aItem(p));
+          this.setState({ productos, rubros: datos.rubros || [], cargando: false }, () => {
+            // Se cierra el teclado para que no tape los productos
+            if (productos.length > 0 && this.inputRef.current) this.inputRef.current.blur();
+          });
+          return;
+        }
+
         const url = comercioId != null
           ? `${API_URL}/comercios/${comercioId}/servicios/?q=${encodeURIComponent(filtroLimpio)}`
           : `${API_URL}/Servicios/?q=${encodeURIComponent(filtroLimpio)}`;
@@ -150,8 +171,8 @@ export default class SelectorOficios extends React.Component {
   };
 
   render() {
-    const { permiso, oficiosFiltrados, detalles, filtro, cargando } = this.state;
-    const { value, setValue, habilitado } = this.props;
+    const { permiso, oficiosFiltrados, detalles, filtro, cargando, productos, rubros } = this.state;
+    const { value, setValue, habilitado, comercioId } = this.props;
 
     if (permiso === false) {
       return (
@@ -177,7 +198,7 @@ export default class SelectorOficios extends React.Component {
 
     return (
       <div>
-        <h3 className="sm-sel-title">📌 Buscar el Producto </h3>
+        <h3 className="sm-sel-title">📌 Elegí el Producto que estás buscando</h3>
 
         <div className="sm-input-wrap">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -188,7 +209,7 @@ export default class SelectorOficios extends React.Component {
             type="text"
             ref={this.inputRef}
             className="sm-input"
-            placeholder="Tecleá su primer letra o hablale al microfono del teclado"
+            placeholder="Tecleá su primer letra"
             value={filtro}
             onChange={this.handleFiltro}
           />
@@ -196,14 +217,51 @@ export default class SelectorOficios extends React.Component {
 
         {cargando && <p className="sm-status">Buscando...</p>}
 
-        {!cargando && filtro.trim() !== "" && oficiosFiltrados.length === 0 && (
+        {comercioId == null && !cargando && filtro.trim() !== "" && oficiosFiltrados.length === 0 && (
           <p className="sm-status sm-status--muted">
             (No encontramos productos que coincidan con "{filtro.trim().toUpperCase()}")
           </p>
         )}
 
+        {comercioId != null && !cargando && filtro.trim() !== "" && (
+          productos.length === 0 ? (
+            <p className="sm-status sm-status--muted">
+              (No encontramos productos que coincidan con "{filtro.trim().toUpperCase()}")
+            </p>
+          ) : (
+            <>
+              <div className="sm-busq-head">
+                <span className="sm-list-count">
+                  {productos.length} {productos.length === 1 ? "producto" : "productos"}
+                </span>
+                {rubros.length > 0 && (
+                  <div className="sm-rubros-chips">
+                    <span>Ver todo:</span>
+                    {rubros.map((r) => (
+                      <button key={r} type="button" className="sm-rubro-chip" onClick={() => habilitado && setValue(r, "")}>
+                        📂 {r}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="sm-grid sm-grid--busq">
+                {productos.map((item) => (
+                  <ProductoCard
+                    key={`${item.servicio}_${item.uid}`}
+                    item={item}
+                    carrito={this.props.carrito}
+                    onAgregarUnidad={this.props.onAgregarUnidad}
+                    onQuitarUnidad={this.props.onQuitarUnidad}
+                  />
+                ))}
+              </div>
+            </>
+          )
+        )}
+
         <div className="sm-options">
-          {oficiosFiltrados.map((item, index) => (
+          {comercioId == null && oficiosFiltrados.map((item, index) => (
             <button
               key={`${item}-${index}`}
               className={`sm-option${value === item ? " sm-option--sel" : ""}`}

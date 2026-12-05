@@ -41,6 +41,95 @@ const coincideProducto = (item, buscado, nivel = "todo") => {
   return tokens.every((tok) => palabras.some((w) => w.startsWith(tok)));
 };
 
+// ---------- Piezas compartidas con el buscador (SelectorOficios) ----------
+
+// Deja solo los productos a 30 km o menos del cliente (si hay coordenadas)
+export const filtrarCercanos = (lista, latitud, longitud) => {
+  const lat1 = parseFloat(latitud);
+  const lon1 = parseFloat(longitud);
+  if (isNaN(lat1) || isNaN(lon1)) return lista;
+  return lista.filter((item) => {
+    const lat2 = parseFloat(item.Latitud);
+    const lon2 = parseFloat(item.Longitud);
+    if (isNaN(lat2) || isNaN(lon2)) return true;
+    return calcularDistanciaKm(lat1, lon1, lat2, lon2) <= 30;
+  });
+};
+
+// Convierte un producto del servidor al formato que usan la tarjeta y el carrito.
+// uid = id del producto: así el mismo producto suma en el carrito venga de donde venga.
+export const aItem = (item, servicio) => ({
+  uid: `${item.id}`,
+  idt: item.id,
+  nombre: item.nombre,
+  penales: item.penales,
+  precio: item.precio,
+  foto: item.foto,
+  whatsapp: item.wsapp,
+  token: item.token,
+  servicio: servicio || item.servicio,
+});
+
+// Tarjeta de un producto con su botón de carrito
+export function ProductoCard({ item, carrito, onAgregarUnidad, onQuitarUnidad }) {
+  if (!item) return null;
+  const keyGlobal = `${item.servicio}_${item.uid}`;
+  const itemEnCarrito = (carrito || {})[keyGlobal];
+  const cantidadEnCarrito = itemEnCarrito ? itemEnCarrito.cantidad : 0;
+
+  return (
+    <article className={`sm-card${cantidadEnCarrito > 0 ? " sm-card--sel" : ""}`}>
+      <div className="sm-card-media">
+        {item.foto && item.foto.trim() !== "" ? (
+          <img src={item.foto} alt={item.nombre} className="sm-card-img" loading="lazy" />
+        ) : (
+          <img src={emblemaImg} alt="Emblema" className="sm-card-img sm-card-img--default" />
+        )}
+        <span className="sm-chip">{item.servicio}</span>
+        <span className="sm-tag">$ {item.precio}</span>
+      </div>
+
+      <div className="sm-card-body">
+        <h3 className="sm-card-name">{item.nombre}</h3>
+        <p className="sm-card-desc">{item.penales}</p>
+
+        <div className="sm-actions">
+          {cantidadEnCarrito === 0 ? (
+            <button className="sm-add" onClick={() => onAgregarUnidad(item)}>
+              🛒 Agregar al carrito
+            </button>
+          ) : (
+            <div className="sm-qty">
+              <button
+                className="sm-qty-btn sm-qty-btn--menos"
+                aria-label="Quitar una unidad"
+                onClick={() => onQuitarUnidad(item)}
+              >
+                −
+              </button>
+              <div className="sm-qty-info">
+                <div className="sm-qty-count">
+                  🛒 {cantidadEnCarrito} {cantidadEnCarrito === 1 ? "unid." : "unids."}
+                </div>
+                <div className="sm-qty-sub">
+                  $ {(itemEnCarrito.precio * cantidadEnCarrito).toLocaleString("es-AR")}
+                </div>
+              </div>
+              <button
+                className="sm-qty-btn sm-qty-btn--mas"
+                aria-label="Agregar una unidad"
+                onClick={() => onAgregarUnidad(item)}
+              >
+                +
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
 export default class Appi extends React.Component {
   state = {
     token: null,
@@ -84,31 +173,8 @@ export default class Appi extends React.Component {
       const data = await res.json();
       const lista = data.trabajadores || [];
 
-      const lat1 = parseFloat(this.state.userLatitud);
-      const lon1 = parseFloat(this.state.userLongitud);
-      const userCoordsValidas = !isNaN(lat1) && !isNaN(lon1);
-
-      const listaCercanos = lista
-        .filter((item) => {
-          const lat2 = parseFloat(item.Latitud);
-          const lon2 = parseFloat(item.Longitud);
-          if (!userCoordsValidas || isNaN(lat2) || isNaN(lon2)) {
-            return true;
-          }
-          const distancia = calcularDistanciaKm(lat1, lon1, lat2, lon2);
-          return distancia <= 30;
-        })
-        .map((item, idx) => ({
-          uid: `${item.id}_${idx}`,
-          idt: item.id,
-          nombre: item.nombre,
-          penales: item.penales,
-          precio: item.precio,
-          foto: item.foto,
-          whatsapp: item.wsapp,
-          token: item.token,
-          servicio: query,
-        }));
+      const listaCercanos = filtrarCercanos(lista, this.state.userLatitud, this.state.userLongitud)
+        .map((item) => aItem(item, query));
 
       this.setState({ resultados: listaCercanos });
     } catch (error) {
@@ -149,70 +215,15 @@ export default class Appi extends React.Component {
     }
   };
 
-  renderProducto = (item) => {
-    if (!item) return null;
-    const carritoGlobal = this.props.carrito || {};
-    const keyGlobal = `${item.servicio}_${item.uid}`;
-    const itemEnCarrito = carritoGlobal[keyGlobal];
-    const cantidadEnCarrito = itemEnCarrito ? itemEnCarrito.cantidad : 0;
-
-    return (
-      <article
-        key={item.uid}
-        className={`sm-card${cantidadEnCarrito > 0 ? " sm-card--sel" : ""}`}
-      >
-        <div className="sm-card-media">
-          {item.foto && item.foto.trim() !== "" ? (
-            <img src={item.foto} alt={item.nombre} className="sm-card-img" loading="lazy" />
-          ) : (
-            <img src={emblemaImg} alt="Emblema" className="sm-card-img sm-card-img--default" />
-          )}
-          <span className="sm-chip">{item.servicio}</span>
-          <span className="sm-tag">$ {item.precio}</span>
-        </div>
-
-        <div className="sm-card-body">
-          <h3 className="sm-card-name">{item.nombre}</h3>
-          <p className="sm-card-desc">{item.penales}</p>
-
-          <div className="sm-actions">
-            {cantidadEnCarrito === 0 ? (
-              <button className="sm-add" onClick={() => this.props.onAgregarUnidad(item)}>
-                🛒 Agregar al carrito
-              </button>
-            ) : (
-              <div className="sm-qty">
-                <button
-                  className="sm-qty-btn sm-qty-btn--menos"
-                  aria-label="Quitar una unidad"
-                  onClick={() => this.props.onQuitarUnidad(item)}
-                >
-                  −
-                </button>
-
-                <div className="sm-qty-info">
-                  <div className="sm-qty-count">
-                    🛒 {cantidadEnCarrito} {cantidadEnCarrito === 1 ? "unid." : "unids."}
-                  </div>
-                  <div className="sm-qty-sub">
-                    $ {(itemEnCarrito.precio * cantidadEnCarrito).toLocaleString("es-AR")}
-                  </div>
-                </div>
-
-                <button
-                  className="sm-qty-btn sm-qty-btn--mas"
-                  aria-label="Agregar una unidad"
-                  onClick={() => this.props.onAgregarUnidad(item)}
-                >
-                  +
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      </article>
-    );
-  };
+  renderProducto = (item) => (
+    <ProductoCard
+      key={item.uid}
+      item={item}
+      carrito={this.props.carrito}
+      onAgregarUnidad={this.props.onAgregarUnidad}
+      onQuitarUnidad={this.props.onQuitarUnidad}
+    />
+  );
 
   render() {
     const { mostrarInputClave, claveInput, resultados } = this.state;

@@ -285,6 +285,19 @@ button { -webkit-tap-highlight-color: transparent; }
   letter-spacing: -0.02em; margin: 0; color: var(--hoja-oscuro);
 }
 .sm-list-count { color: var(--apagado); font-size: 14px; font-weight: 600; white-space: nowrap; }
+/* ---------- Resultados del buscador (tarjetas directas) ---------- */
+.sm-busq-head { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 2px; }
+.sm-rubros-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--apagado); }
+.sm-rubro-chip {
+  background: var(--hoja-claro); color: var(--hoja-oscuro); border: 1.5px solid var(--hoja);
+  border-radius: 999px; padding: 5px 12px; font-weight: 700; font-size: 13px; cursor: pointer;
+}
+.sm-rubro-chip:hover { background: var(--hoja); color: #fff; }
+.sm-grid--busq { padding-top: 10px; }
+@media (min-width: 720px) {
+  .sm-grid--busq { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 .sm-filtro {
   display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px;
   background: var(--hoja-claro); color: var(--hoja-oscuro); border-radius: 10px;
@@ -1063,6 +1076,9 @@ renderTotalizadorGlobal = () => {
                 value={this.state.value} setValue={(val, filtro) => this.setState({ value: val, filtroProducto: filtro || "" })}
                 habilitado={true} otrabusqueda={this.state.otrabusqueda}
                 onUbicacionObtenida={this.guardarUbicacion} latitud={this.state.latitud} longitud={this.state.longitud}
+                carrito={this.state.carrito}
+                onAgregarUnidad={this.agregarUnidadCarrito}
+                onQuitarUnidad={this.quitarUnidadCarrito}
               />
             </>
           )}
