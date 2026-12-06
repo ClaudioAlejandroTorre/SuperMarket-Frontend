@@ -5,7 +5,9 @@ import { API_URL } from "./config";
 // Cada comercio es independiente: solo se ven las promociones vigentes de ESE comercio.
 //
 // Dos formas de uso:
-//   <Promos comercio={...} modo="boton" onAbrir={...} />  -> botón "🔥 Promociones (N)" (no aparece si no hay)
+//   <Promos comercio={...} modo="enlace" onAbrir={...} /> -> franja "🔥 Promociones · Ver promociones" (no aparece si no hay)
+//   <Promos comercio={...} modo="boton" onAbrir={...} />  -> botón "🔥 Promociones" (no aparece si no hay)
+// No se muestra la cantidad de promociones, para que un comercio con pocas no quede desmerecido.
 //   <Promos comercio={...} modo="pagina" />               -> listado completo de tarjetas
 
 const FONDOS = [
@@ -14,6 +16,22 @@ const FONDOS = [
   "linear-gradient(135deg, #093b22 0%, #3c6e57 100%)",
   "linear-gradient(135deg, #b8860b 0%, #ffd43b 100%)",
 ];
+
+// Estilo del enlace simple (va acá para no depender de cambios en App.jsx)
+const CSS_ENLACE = `
+/* Enlace simple a las promociones, con los colores de la web */
+.sm-promo-link {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; cursor: pointer; font: inherit; text-align: left;
+  background: var(--blanco); color: var(--hoja-oscuro);
+  border: 1.5px solid var(--hoja); border-radius: 14px; padding: 14px 18px;
+  font-family: var(--display); font-weight: 800; font-size: 20px;
+  transition: background .15s, color .15s;
+}
+.sm-promo-link span:last-child { font-size: 26px; line-height: 1; }
+.sm-promo-link:hover { background: var(--hoja-claro); }
+
+`;
 
 const fechaCorta = (iso) => (iso ? iso.split("-").reverse().slice(0, 2).join("/") : "");
 
@@ -74,12 +92,26 @@ export default class Promos extends React.Component {
     const { comercio, modo = "pagina", onAbrir } = this.props;
     if (!comercio) return null;
 
+    // Enlace simple (debajo del buscador), con los colores de la web: solo aparece si hay promociones
+    if (modo === "enlace") {
+      if (cargando || promos.length === 0) return null;
+      return (
+        <section className="sm-promos" aria-label={`Promociones de ${comercio.nombre}`}>
+          <style>{CSS_ENLACE}</style>
+          <button type="button" className="sm-promo-link" onClick={onAbrir}>
+            <span>🔥 Promociones</span>
+            <span aria-hidden="true">›</span>
+          </button>
+        </section>
+      );
+    }
+
     // Botón: solo aparece si el comercio tiene promociones vigentes
     if (modo === "boton") {
       if (cargando || promos.length === 0) return null;
       return (
-        <button type="button" className="sm-comercio-cambiar sm-promo-boton" onClick={onAbrir}>
-          🔥 Promociones ({promos.length})
+        <button type="button" className="sm-comercio-cambiar" onClick={onAbrir}>
+          🔥 Promociones
         </button>
       );
     }

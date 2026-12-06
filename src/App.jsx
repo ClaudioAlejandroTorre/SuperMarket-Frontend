@@ -609,6 +609,24 @@ button { -webkit-tap-highlight-color: transparent; }
   background: var(--tomate); color: #fff; font-weight: 800; font-size: 14px;
   padding: 7px 14px; border-radius: 999px;
 }
+/* Franja con enlace a las promociones (debajo del buscador) */
+.sm-promos { padding: 0 16px; max-width: 660px; }
+.sm-promo-enlace {
+  position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
+  width: 100%; min-height: 150px; padding: 18px; border: 0; border-radius: 20px; overflow: hidden;
+  cursor: pointer; text-align: left; color: #fff; font: inherit;
+  background: var(--hoja-oscuro); box-shadow: 0 14px 30px -16px rgba(9,59,34,.55);
+  transition: transform .18s;
+}
+.sm-promo-enlace:hover { transform: translateY(-2px); }
+.sm-promo-enlace-cuerpo { position: relative; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sm-promo-enlace-titulo {
+  font-family: var(--display); font-weight: 800; font-size: clamp(24px, 6vw, 30px);
+  letter-spacing: -0.02em; line-height: 1.05; text-shadow: 0 2px 10px rgba(0,0,0,.35);
+}
+.sm-promo-enlace-sub { font-size: 15px; font-weight: 600; opacity: .95; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sm-promo-enlace .sm-promo-cta { position: relative; flex: none; margin: 0; align-self: flex-end; }
+
 /* Página de promociones (lista) y botón junto al nombre del comercio */
 .sm-promos-lista {
   max-width: 1120px; margin: 0 auto; padding: 14px 16px 0;
@@ -1094,11 +1112,6 @@ renderTotalizadorGlobal = () => {
                   {this.renderDatosComercio()}
                 </div>
                 <div className="sm-comercio-btns">
-                  <Promos
-                    comercio={this.state.comercio}
-                    modo="boton"
-                    onAbrir={() => this.setState({ mostrarPromos: true })}
-                  />
                   <button
                     className="sm-comercio-cambiar"
                     onClick={() => this.setState({ mostrarOpi: true })}
@@ -1125,6 +1138,13 @@ renderTotalizadorGlobal = () => {
             </>
           )}
         </main>
+
+        {/* Promociones: franja con enlace a la página de promociones del comercio */}
+        <Promos
+          comercio={this.state.comercio}
+          modo="enlace"
+          onAbrir={() => this.setState({ mostrarPromos: true })}
+        />
 
 
 
