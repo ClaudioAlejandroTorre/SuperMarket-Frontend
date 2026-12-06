@@ -609,6 +609,20 @@ button { -webkit-tap-highlight-color: transparent; }
   background: var(--tomate); color: #fff; font-weight: 800; font-size: 14px;
   padding: 7px 14px; border-radius: 999px;
 }
+/* Página de promociones (lista) y botón junto al nombre del comercio */
+.sm-promos-lista {
+  max-width: 1120px; margin: 0 auto; padding: 14px 16px 0;
+  display: grid; gap: 14px; grid-template-columns: 1fr;
+}
+@media (min-width: 720px) { .sm-promos-lista { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); } }
+.sm-promo--lista { flex: none; width: 100%; max-width: none; }
+.sm-promo-boton { background: var(--tomate); color: #fff; border-color: var(--tomate); }
+.sm-promo-boton:hover { background: var(--tomate-oscuro); border-color: var(--tomate-oscuro); color: #fff; }
+.sm-comercio-btns { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 560px) {
+  .sm-comercio-btns { flex: 1 1 100%; justify-content: flex-start; }
+}
+
 .sm-pie { text-align: center; color: var(--apagado); font-size: 13px; padding: 22px 16px 0; }
 .sm-pie strong { color: var(--hoja); }
 
@@ -631,7 +645,7 @@ export default class App extends React.Component {
     super(props);
     this.state = {
       latitud: null, longitud: null, comercio: null, value: "", otrabusqueda: false,
-      acceptedTerms: true, showTermsModal: false, mostrarOpi: false,
+      acceptedTerms: true, showTermsModal: false, mostrarOpi: false, mostrarPromos: false,
       trabajadorId: null, carrito: {}, mostrarCarrito: false,
       pedidoPendiente: false, mostrarAvisoCambio: false, enviandoPedido: false,
       errorPedido: "",
@@ -695,7 +709,7 @@ export default class App extends React.Component {
       // Sin pedido pendiente: se cambia de comercio y el carrito se vacía,
       // porque los productos y precios son propios de cada comercio.
       this.setState({
-        comercio: null, value: "",
+        comercio: null, value: "", mostrarPromos: false,
         carrito: {}, pedidoPendiente: false, mostrarCarrito: false,
       });
     }
@@ -703,7 +717,7 @@ export default class App extends React.Component {
 
   confirmarCambioComercio = () =>
     this.setState({
-      comercio: null, value: "",
+      comercio: null, value: "", mostrarPromos: false,
       carrito: {}, pedidoPendiente: false,
       mostrarCarrito: false, mostrarAvisoCambio: false,
     });
@@ -973,6 +987,29 @@ renderTotalizadorGlobal = () => {
 
 
   renderVista() {
+    if (this.state.mostrarPromos) {
+      return (
+        <div className="sm-page">
+          <div className="sm-topbar">
+            <div className="sm-topbar-in">
+              <button className="sm-back" onClick={() => this.setState({ mostrarPromos: false })}>
+                ⬅ Volver
+              </button>
+              <span className="sm-brand">{this.state.comercio?.nombre || "SuperMarket"}</span>
+            </div>
+          </div>
+
+          <div className="sm-opi-head sm-opi" style={{ paddingBottom: 0 }}>
+            <h2>🔥 Promociones</h2>
+            <p>Promociones vigentes de {this.state.comercio?.nombre}</p>
+          </div>
+
+          <Promos comercio={this.state.comercio} modo="pagina" />
+          {this.renderTotalizadorGlobal()}
+        </div>
+      );
+    }
+
     if (this.state.mostrarOpi) {
       return (
         <div className="sm-page">
@@ -1057,6 +1094,11 @@ renderTotalizadorGlobal = () => {
                   {this.renderDatosComercio()}
                 </div>
                 <div className="sm-comercio-btns">
+                  <Promos
+                    comercio={this.state.comercio}
+                    modo="boton"
+                    onAbrir={() => this.setState({ mostrarPromos: true })}
+                  />
                   <button
                     className="sm-comercio-cambiar"
                     onClick={() => this.setState({ mostrarOpi: true })}
@@ -1083,8 +1125,6 @@ renderTotalizadorGlobal = () => {
             </>
           )}
         </main>
-
-        <Promos comercio={this.state.comercio} />
 
 
 
