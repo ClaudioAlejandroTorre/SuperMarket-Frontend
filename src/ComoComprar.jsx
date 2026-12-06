@@ -4,9 +4,9 @@ import React from "react";
 // Usa los colores de la hoja global de App.jsx; sus propios estilos están acá abajo.
 
 const PASOS = [
-  "Elegí el Comercio y Buscá el Producto",
-  "Si terminaste con todos los Productos: andá abajo en VER AL CARRITO",
-  "Hacé el pedido con el botón Verde. Cuando está listo, el comercio te avisa por WhatsApp. Pagás en el Comercio",
+  "Elegí el Comercio y Buscá el Producto, si te gusta AGREGAR AL CARRITO (Botón rojo)",
+  "Cuando termines con todos los Productos: andá abajo en VER AL CARRITO (Botón amarillo)",
+  "Finalizás con el Boton (verde) PEDIR POR WHATSAPP. Cuando está listo el pedido, el comercio te avisa. Lo retirás y pagás en el Comercio",
 ];
 
 const CSS = `
