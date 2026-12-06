@@ -170,7 +170,8 @@ export default class SelectorOficios extends React.Component {
     }, 200);
   };
 
-  // Vacía la búsqueda y deja el cursor listo para escribir otro producto
+  // Vacía la búsqueda y sube hasta el buscador. No se abre el teclado:
+  // aparece recién cuando el cliente toca el campo de búsqueda.
   limpiarBusqueda = () => {
     if (this.timerBusqueda) clearTimeout(this.timerBusqueda);
     if (this.controladorFetch) this.controladorFetch.abort();
@@ -179,8 +180,8 @@ export default class SelectorOficios extends React.Component {
       () => {
         const input = this.inputRef.current;
         if (input) {
+          input.blur();
           input.scrollIntoView({ behavior: "smooth", block: "center" });
-          input.focus();
         }
       }
     );
