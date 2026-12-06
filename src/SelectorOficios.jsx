@@ -188,7 +188,7 @@ export default class SelectorOficios extends React.Component {
   };
 
   render() {
-    const { permiso, oficiosFiltrados, detalles, filtro, cargando, productos, rubros } = this.state;
+    const { permiso, oficiosFiltrados, detalles, filtro, cargando, productos } = this.state;
     const { value, setValue, habilitado, comercioId } = this.props;
 
     if (permiso === false) {
@@ -256,16 +256,6 @@ export default class SelectorOficios extends React.Component {
                 >
                   ⬅ Buscar otro producto
                 </button>
-                {rubros.length > 0 && (
-                  <div className="sm-rubros-chips">
-                    <span>Ver todo:</span>
-                    {rubros.map((r) => (
-                      <button key={r} type="button" className="sm-rubro-chip" onClick={() => habilitado && setValue(r, "")}>
-                        📂 {r}
-                      </button>
-                    ))}
-                  </div>
-                )}
               </div>
               <div className="sm-grid sm-grid--busq">
                 {productos.map((item) => (
