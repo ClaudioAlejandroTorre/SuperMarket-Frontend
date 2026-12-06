@@ -5,7 +5,7 @@ import React from "react";
 
 const PASOS = [
   { icono: "🔍", titulo: "Elegí el Comercio y Buscá el Producto", texto: "Lo encontraste, Agregalo al Carrito (Botón Rojo)." },
-  { icono: "💬", titulo: "Si terminaste con todos los Productos: andá abajo en VER AL CARRITO ", texto: "Hacé el pedido con el botón verde. Tu pedido le llega al comercio con su número." },
+  { icono: "💬", titulo: "Si terminaste con todos los Productos: andá abajo en VER AL CARRITO ", texto: "Hacé el pedido con el botón verde." },
   { icono: "💵", titulo: "Retirá y pagá", texto: "Te avisan por WhatsApp cuando está listo el pedido. Pagás al retirar." },
 ];
 
@@ -28,14 +28,14 @@ const CSS = `
 .sm-como-paso:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .sm-como-num {
   position: absolute; top: 10px; right: 12px;
-  font-family: var(--display); font-weight: 800; font-size: 13px; color: var(--apagado);
+  font-family: var(--display); font-weight: 800; font-size: 15px; color: var(--apagado);
 }
 .sm-como-icono {
   width: 42px; height: 42px; border-radius: 12px; background: var(--hoja-claro);
   display: flex; align-items: center; justify-content: center; font-size: 22px; margin-bottom: 4px;
 }
-.sm-como-paso strong { font-family: var(--display); font-size: 16px; color: var(--tinta); line-height: 1.2; }
-.sm-como-paso span.sm-como-texto { font-size: 13px; color: var(--apagado); line-height: 1.35; }
+.sm-como-paso strong { font-family: var(--display); font-size: 18px; color: var(--tinta); line-height: 1.25; }
+.sm-como-paso span.sm-como-texto { font-size: 15px; color: var(--apagado); line-height: 1.4; }
 `;
 
 export default function ComoComprar() {
