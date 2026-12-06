@@ -26,7 +26,8 @@ const RELLENO = new Set([
 const normalizar = (t) =>
   String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-// nivel: "nombre" | "descripcion" (nombre + descripción) | "todo" (también el rubro)
+// nivel: "nombre" | "exacta" (palabra exacta en nombre o descripción)
+//        | "descripcion" (nombre + descripción) | "todo" (también el rubro)
 const coincideProducto = (item, buscado, nivel = "todo") => {
   const partes = normalizar(buscado).split(/[^a-z0-9]+/).filter(Boolean);
   if (partes.length === 0) return true;
@@ -38,6 +39,10 @@ const coincideProducto = (item, buscado, nivel = "todo") => {
     : nivel === "descripcion" ? `${item.nombre} ${item.penales}`
     : `${item.nombre} ${item.penales} ${item.servicio}`;
   const palabras = normalizar(texto).split(/[^a-z0-9]+/).filter(Boolean);
+  if (nivel === "exacta") {
+    const exactas = normalizar(`${item.nombre} ${item.penales}`).split(/[^a-z0-9]+/).filter(Boolean);
+    return tokens.every((tok) => exactas.includes(tok));
+  }
   return tokens.every((tok) => palabras.some((w) => w.startsWith(tok)));
 };
 
@@ -231,12 +236,23 @@ export default class Appi extends React.Component {
     // Se muestran primero los que coinciden por el NOMBRE; si ninguno, por la DESCRIPCIÓN;
     // con varias palabras, también contando el rubro ("yerba taragui").
     // Si no coincide ningún producto (se buscó el rubro, ej. "beb" -> Bebidas), se muestra el rubro completo.
+    // Primer grupo: coinciden por el nombre + tienen la PALABRA EXACTA en la descripción ("sal")
     let coincidentes = [];
     if (filtro) {
-      for (const nivel of ["nombre", "descripcion", "todo"]) {
-        if (nivel === "todo" && filtro.split(/\s+/).length < 2) break;
-        coincidentes = resultados.filter((item) => coincideProducto(item, filtro, nivel));
-        if (coincidentes.length > 0) break;
+      const porNombre = resultados.filter((item) => coincideProducto(item, filtro, "nombre"));
+      const porExacta = resultados.filter(
+        (item) => !porNombre.includes(item) && coincideProducto(item, filtro, "exacta")
+      );
+      // Primero los que tienen la palabra exacta; después los que solo empiezan igual en el nombre
+      const exactos = [...porNombre, ...porExacta].filter((item) => coincideProducto(item, filtro, "exacta"));
+      const parciales = porNombre.filter((item) => !exactos.includes(item));
+      coincidentes = [...exactos, ...parciales];
+      if (coincidentes.length === 0) {
+        for (const nivel of ["descripcion", "todo"]) {
+          if (nivel === "todo" && filtro.split(/\s+/).length < 2) break;
+          coincidentes = resultados.filter((item) => coincideProducto(item, filtro, nivel));
+          if (coincidentes.length > 0) break;
+        }
       }
     }
     const filtrando = coincidentes.length > 0 && coincidentes.length < resultados.length;
