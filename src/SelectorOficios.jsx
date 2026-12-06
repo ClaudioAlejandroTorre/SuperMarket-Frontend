@@ -170,6 +170,22 @@ export default class SelectorOficios extends React.Component {
     }, 200);
   };
 
+  // Vacía la búsqueda y deja el cursor listo para escribir otro producto
+  limpiarBusqueda = () => {
+    if (this.timerBusqueda) clearTimeout(this.timerBusqueda);
+    if (this.controladorFetch) this.controladorFetch.abort();
+    this.setState(
+      { filtro: "", productos: [], rubros: [], oficiosFiltrados: [], detalles: {}, cargando: false },
+      () => {
+        const input = this.inputRef.current;
+        if (input) {
+          input.scrollIntoView({ behavior: "smooth", block: "center" });
+          input.focus();
+        }
+      }
+    );
+  };
+
   render() {
     const { permiso, oficiosFiltrados, detalles, filtro, cargando, productos, rubros } = this.state;
     const { value, setValue, habilitado, comercioId } = this.props;
@@ -231,9 +247,14 @@ export default class SelectorOficios extends React.Component {
           ) : (
             <>
               <div className="sm-busq-head">
-                <span className="sm-list-count">
-                  {productos.length} {productos.length === 1 ? "producto" : "productos"}
-                </span>
+                <button
+                  type="button"
+                  className="sm-back"
+                  style={{ alignSelf: "flex-start" }}
+                  onClick={this.limpiarBusqueda}
+                >
+                  ⬅ Buscar otro producto
+                </button>
                 {rubros.length > 0 && (
                   <div className="sm-rubros-chips">
                     <span>Ver todo:</span>
