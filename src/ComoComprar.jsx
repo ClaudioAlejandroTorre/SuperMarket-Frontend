@@ -5,8 +5,9 @@ import React from "react";
 
 const PASOS = [
   "Elegí el Comercio y Buscá el Producto, si te gusta AGREGAR AL CARRITO (Botón rojo)",
-  "Cuando termines con todos los Productos: andá abajo en VER AL CARRITO (Botón amarillo)",
-  "Finalizás con el Boton (verde) PEDIR POR WHATSAPP. Cuando está listo el pedido, el comercio te avisa. Lo retirás y pagás en el Comercio",
+  "Cuando termines con todos los Productos: andá abajo a VER AL CARRITO (Botón amarillo)",
+  "Finalizás con PEDIR POR WHATSAPP (Boton verde)",
+  "Cuando está listo el pedido, el comercio te avisa. Lo retirás y pagás en el Comercio",
 ];
 
 const CSS = `
