@@ -236,23 +236,15 @@ export default class Appi extends React.Component {
     // Se muestran primero los que coinciden por el NOMBRE; si ninguno, por la DESCRIPCIÓN;
     // con varias palabras, también contando el rubro ("yerba taragui").
     // Si no coincide ningún producto (se buscó el rubro, ej. "beb" -> Bebidas), se muestra el rubro completo.
-    // Primer grupo: coinciden por el nombre + tienen la PALABRA EXACTA en la descripción ("sal")
+    // Se muestra el PRIMER grupo con resultados: palabra exacta (nombre o descripción),
+    // nombre que empieza igual, descripción que empieza igual y, con varias palabras, también el rubro.
+    // Si no coincide ningún producto (se buscó el rubro, ej. "beb" -> Bebidas), se muestra el rubro completo.
     let coincidentes = [];
     if (filtro) {
-      const porNombre = resultados.filter((item) => coincideProducto(item, filtro, "nombre"));
-      const porExacta = resultados.filter(
-        (item) => !porNombre.includes(item) && coincideProducto(item, filtro, "exacta")
-      );
-      // Primero los que tienen la palabra exacta; después los que solo empiezan igual en el nombre
-      const exactos = [...porNombre, ...porExacta].filter((item) => coincideProducto(item, filtro, "exacta"));
-      const parciales = porNombre.filter((item) => !exactos.includes(item));
-      coincidentes = [...exactos, ...parciales];
-      if (coincidentes.length === 0) {
-        for (const nivel of ["descripcion", "todo"]) {
-          if (nivel === "todo" && filtro.split(/\s+/).length < 2) break;
-          coincidentes = resultados.filter((item) => coincideProducto(item, filtro, nivel));
-          if (coincidentes.length > 0) break;
-        }
+      for (const nivel of ["exacta", "nombre", "descripcion", "todo"]) {
+        if (nivel === "todo" && filtro.split(/\s+/).length < 2) break;
+        coincidentes = resultados.filter((item) => coincideProducto(item, filtro, nivel));
+        if (coincidentes.length > 0) break;
       }
     }
     const filtrando = coincidentes.length > 0 && coincidentes.length < resultados.length;
