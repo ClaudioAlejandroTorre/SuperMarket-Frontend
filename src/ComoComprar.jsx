@@ -4,8 +4,8 @@ import React from "react";
 // Usa los colores de la hoja global de App.jsx; sus propios estilos están acá abajo.
 
 const PASOS = [
-  { icono: "🔍", titulo: "Elegí el Comercio y Buscá el Producto", texto: "Lo encontraste, Agregalo al Carrito." },
-  { icono: "💬", titulo: "Si terminaste con todos los Productos, andá abajo en VER AL CARRITO y hacé el pedido con el botón verde", texto: "Tu pedido le llega al comercio con su número." },
+  { icono: "🔍", titulo: "Elegí el Comercio y Buscá el Producto", texto: "Lo encontraste, Agregalo al Carrito (Botón Rojo)." },
+  { icono: "💬", titulo: "Si terminaste con todos los Productos: andá abajo en VER AL CARRITO ", texto: "Hacé el pedido con el botón verde. Tu pedido le llega al comercio con su número." },
   { icono: "💵", titulo: "Retirá y pagá", texto: "Te avisan por WhatsApp cuando está listo el pedido. Pagás al retirar." },
 ];
 
