@@ -10,6 +10,7 @@ import navidadImg from "./assets/navidad.png";
 // Portada navideña: poner en false para volver a la imagen y colores de siempre.
 const NAVIDAD = true;
 import Promos from "./Promos";
+import ComoComprar from "./ComoComprar";
 import Opi from "./Opi"; // Ajusta la ruta si está en otra carpeta, ej: './components/Opi'
 
 /*
@@ -272,6 +273,7 @@ button { -webkit-tap-highlight-color: transparent; }
   display: flex; flex-wrap: wrap; gap: 4px 14px;
   font-size: 13px; font-weight: 600; color: var(--apagado);
 }
+
 
 @media (max-width: 560px) {
   .sm-comercio-actual { flex-wrap: wrap; }
@@ -1145,6 +1147,8 @@ renderTotalizadorGlobal = () => {
           modo="enlace"
           onAbrir={() => this.setState({ mostrarPromos: true })}
         />
+
+        <ComoComprar />
 
 
 
