@@ -4,10 +4,9 @@ import React from "react";
 // Usa los colores de la hoja global de App.jsx; sus propios estilos están acá abajo.
 
 const PASOS = [
-  { icono: "🏪", titulo: "Elegí el comercio", texto: "Cada comercio tiene sus productos y sus precios." },
-  { icono: "🔍", titulo: "Buscá y agregá", texto: "Escribí lo que necesitás y sumalo al carrito." },
+  { icono: "🔍", titulo: "Buscá y agregá", texto: "Escribí lo que necesitás y clickeá Agregar al Carrito." },
   { icono: "💬", titulo: "Pedí por WhatsApp", texto: "Tu pedido le llega al comercio con su número." },
-  { icono: "💵", titulo: "Retirá y pagá", texto: "Te avisan cuando está listo. Pagás al retirar." },
+  { icono: "💵", titulo: "Retirá y pagá", texto: "Te avisan por WhatsApp cuando está listo. Pagás al retirar." },
 ];
 
 const CSS = `
@@ -25,6 +24,8 @@ const CSS = `
   box-shadow: 0 0 0 1px var(--linea); padding: 14px 12px 12px;
   display: flex; flex-direction: column; gap: 4px;
 }
+/* Si la cantidad de pasos es impar, el último ocupa todo el ancho */
+.sm-como-paso:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .sm-como-num {
   position: absolute; top: 10px; right: 12px;
   font-family: var(--display); font-weight: 800; font-size: 13px; color: var(--apagado);
