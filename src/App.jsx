@@ -1082,12 +1082,12 @@ renderTotalizadorGlobal = () => {
       <div className="sm-page">
         <header className={`sm-hero${NAVIDAD ? " sm-hero--navidad" : ""}`}>
           {NAVIDAD && <span className="sm-nieve" aria-hidden="true" />}
-          <h1 className="sm-hero-title">Tienda Virtual del Centro de Compras Calle 12</h1>
+          <h1 className="sm-hero-title">Tienda Virtual Calle 12</h1>
           <div className="sm-hero-row">
             <img
               className="sm-hero-img"
               src={NAVIDAD ? navidadImg : laburantesImg}
-              alt={NAVIDAD ? "Calle 12 Tienda Virtual - Felices Fiestas" : "SuperMarket"}
+              alt={NAVIDAD ? "Calle 12 Tienda Virtual - Felices Fiestas" : "Les Deseamos"}
             />
             <p className="sm-hero-tag">Consultá y hace tu Pedido{NAVIDAD ? " 🎄" : ""}</p>
           </div>
