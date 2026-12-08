@@ -43,6 +43,10 @@ export default class SelectorOficios extends React.Component {
       productos: [],   // con comercio elegido: tarjetas de productos encontrados
       rubros: [],      // rubros relacionados, para "ver todo el rubro"
       cargando: false,
+      verRubros: false,        // lista de rubros del comercio abierta
+      rubrosComercio: null,    // null = todavía no se pidieron
+      cargandoRubros: false,
+      errorRubros: false,
     };
   }
 
@@ -129,10 +133,9 @@ export default class SelectorOficios extends React.Component {
           const lat = this.state.latitud ?? this.props.latitud;
           const lon = this.state.longitud ?? this.props.longitud;
           const productos = filtrarCercanos(datos.productos || [], lat, lon).map((p) => aItem(p));
-          this.setState({ productos, rubros: datos.rubros || [], cargando: false }, () => {
-            // Se cierra el teclado para que no tape los productos
-            if (productos.length > 0 && this.inputRef.current) this.inputRef.current.blur();
-          });
+          // El teclado NO se cierra solo: si se cerraba mientras el cliente seguía escribiendo,
+          // su dedo tocaba lo que quedaba debajo (barra del navegador) y salía de la web.
+          this.setState({ productos, rubros: datos.rubros || [], cargando: false });
           return;
         }
 
@@ -155,12 +158,7 @@ export default class SelectorOficios extends React.Component {
           : lista.filter((o) => typeof o === "string" && coincideRubro(o, filtroLimpio));
         const detalles = comercioId != null ? datos.detalle || {} : {};
 
-        this.setState({ oficiosFiltrados: filtrados, detalles, cargando: false }, () => {
-          // Se cierra el teclado para que no tape los productos
-          if (filtrados.length > 0 && this.inputRef.current) {
-            this.inputRef.current.blur();
-          }
-        });
+        this.setState({ oficiosFiltrados: filtrados, detalles, cargando: false });
       } catch (error) {
         if (error.name !== "AbortError") {
           console.log("Error al buscar oficios:", error);
@@ -168,6 +166,32 @@ export default class SelectorOficios extends React.Component {
         }
       }
     }, 200);
+  };
+
+  // Tecla de búsqueda / Enter del teclado: se cierra el teclado para ver los productos
+  alPresionarTecla = (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (this.inputRef.current) this.inputRef.current.blur();
+    }
+  };
+
+  // "Ver Rubros": abre o cierra la lista de rubros del comercio (se pide una sola vez)
+  alternarRubros = async () => {
+    const abrir = !this.state.verRubros;
+    this.setState({ verRubros: abrir });
+    if (!abrir || this.state.cargandoRubros) return;
+    if (this.state.rubrosComercio !== null && !this.state.errorRubros) return;
+    this.setState({ cargandoRubros: true, errorRubros: false });
+    try {
+      const respuesta = await fetch(`${API_URL}/comercios/${this.props.comercioId}/rubros`);
+      if (!respuesta.ok) throw new Error("Error al obtener los rubros");
+      const datos = await respuesta.json();
+      this.setState({ rubrosComercio: datos.rubros || [], cargandoRubros: false });
+    } catch (error) {
+      console.log("Error al cargar rubros:", error);
+      this.setState({ cargandoRubros: false, errorRubros: true });
+    }
   };
 
   // Vacía la búsqueda y sube hasta el buscador. No se abre el teclado:
@@ -232,8 +256,48 @@ export default class SelectorOficios extends React.Component {
             placeholder="Tecleá su primer letra"
             value={filtro}
             onChange={this.handleFiltro}
+            onKeyDown={this.alPresionarTecla}
+            enterKeyHint="search"
           />
         </div>
+
+        {/* Link "Ver Rubros": solo con el buscador vacío */}
+        {comercioId != null && filtro.trim() === "" && (
+          <div className="sm-rubros-ver">
+            <button type="button" className="sm-link" onClick={this.alternarRubros} aria-expanded={this.state.verRubros}>
+              {this.state.verRubros ? "Ocultar Rubros ▲" : "Ver Rubros ▼"}
+            </button>
+            {this.state.verRubros && (
+              this.state.cargandoRubros ? (
+                <p className="sm-status">Cargando rubros...</p>
+              ) : this.state.errorRubros ? (
+                <p className="sm-status sm-status--muted">No se pudieron cargar los rubros. Tocá "Ver Rubros" de nuevo.</p>
+              ) : (this.state.rubrosComercio || []).length === 0 ? (
+                <p className="sm-status sm-status--muted">Este comercio todavía no tiene productos cargados.</p>
+              ) : (
+                <div className="sm-options" style={{ marginTop: 8 }}>
+                  {this.state.rubrosComercio.map((r) => (
+                    <button
+                      key={r.titulo}
+                      type="button"
+                      className="sm-option"
+                      onClick={() => habilitado && setValue(r.titulo, "")}
+                      disabled={!habilitado}
+                    >
+                      <span style={{ textAlign: "left", color: "var(--tinta)", fontSize: 17 }}>
+                        {r.titulo}
+                        <small style={{ display: "block", fontSize: 12, fontWeight: 500, opacity: 0.7, marginTop: 2 }}>
+                          {r.cantidad} {r.cantidad === 1 ? "producto" : "productos"}
+                        </small>
+                      </span>
+                      <span aria-hidden="true">›</span>
+                    </button>
+                  ))}
+                </div>
+              )
+            )}
+          </div>
+        )}
 
         {cargando && <p className="sm-status">Buscando...</p>}
 
