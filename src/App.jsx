@@ -689,6 +689,12 @@ const escribirGuardado = (datos) => {
 
 // Celular o tablet: se reconoce por el navegador y, por las dudas, también por la pantalla táctil
 // (con "Versión para computadoras" activada, el navegador del celular se presenta como si fuera una PC).
+// "¿Cómo comprar?" se muestra solo en la primera visita desde cada navegador
+const CLAVE_COMO_COMPRAR = "sm_como_comprar_visto";
+const comoComprarYaVisto = () => {
+  try { return localStorage.getItem(CLAVE_COMO_COMPRAR) === "1"; } catch (e) { return false; }
+};
+
 const esCelular = () => {
   try {
     if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "")) return true;
@@ -712,6 +718,7 @@ export default class App extends React.Component {
       pedidoPendiente: false, mostrarAvisoCambio: false, enviandoPedido: false,
       errorPedido: "",
       filtroProducto: "",
+      mostrarComoComprar: !comoComprarYaVisto(),
     };
     // Solo se recupera si había productos en el carrito; si no, la tienda arranca eligiendo comercio
     const carritoGuardado = guardado && guardado.carrito && typeof guardado.carrito === "object" ? guardado.carrito : {};
@@ -1213,7 +1220,7 @@ renderTotalizadorGlobal = () => {
           onAbrir={() => this.setState({ mostrarPromos: true })}
         />
 
-        <ComoComprar />
+        {this.state.mostrarComoComprar && <ComoComprar />}
 
 
 
@@ -1225,6 +1232,10 @@ renderTotalizadorGlobal = () => {
   // Panel del comercio: se abre con  https://TU-WEB/#propietario
   componentDidMount() {
     window.addEventListener("hashchange", this.alCambiarHash);
+    // Se anota que ya se mostró: en esta visita se sigue viendo, desde la próxima ya no
+    if (this.state.mostrarComoComprar) {
+      try { localStorage.setItem(CLAVE_COMO_COMPRAR, "1"); } catch (e) { /* sin almacenamiento */ }
+    }
   }
 
   componentDidUpdate(prev, prevState) {
