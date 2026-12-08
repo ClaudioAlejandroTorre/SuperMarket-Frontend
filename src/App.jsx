@@ -1170,7 +1170,7 @@ renderTotalizadorGlobal = () => {
             <>
               <SelectorComercios
                 value={this.state.comercio}
-                setValue={(c) => this.setState({ comercio: c })}
+                setValue={(c) => this.setState({ comercio: c, mostrarComoComprar: false })}
                 habilitado={true}
               />
               <p className="sm-pago-aviso sm-pago-aviso--suelto">
@@ -1220,7 +1220,7 @@ renderTotalizadorGlobal = () => {
           onAbrir={() => this.setState({ mostrarPromos: true })}
         />
 
-        {this.state.mostrarComoComprar && <ComoComprar />}
+        {this.state.mostrarComoComprar && !this.state.comercio && <ComoComprar />}
 
 
 
