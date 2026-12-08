@@ -921,9 +921,11 @@ export default class App extends React.Component {
         ? `https://wa.me/${datos.whatsapp}?text=${encodeURIComponent(texto)}`
         : `https://web.whatsapp.com/send?phone=${datos.whatsapp}&text=${encodeURIComponent(texto)}`;
 
-      this.setState({ pedidoPendiente: true, enviandoPedido: false });
+      // El pedido ya está armado en WhatsApp: se vacía el carrito para que, al volver,
+      // la tienda quede limpia y no se repita el mismo pedido por error.
+      this.setState({ carrito: {}, mostrarCarrito: false, pedidoPendiente: false, enviandoPedido: false });
       // Se guarda ya mismo: en el celular la página se reemplaza por WhatsApp
-      escribirGuardado({ comercio, carrito: this.state.carrito, pedidoPendiente: true });
+      escribirGuardado({ comercio, carrito: {}, pedidoPendiente: false });
       if (ventana && !ventana.closed) ventana.location.href = urlWa;
       else window.location.href = urlWa;
     } catch (err) {
