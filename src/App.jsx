@@ -701,12 +701,12 @@ export default class App extends React.Component {
       errorPedido: "",
       filtroProducto: "",
     };
-    if (guardado) {
-      if (guardado.comercio) estado.comercio = guardado.comercio;
-      if (guardado.carrito && typeof guardado.carrito === "object") {
-        estado.carrito = guardado.carrito;
-        estado.pedidoPendiente = Boolean(guardado.pedidoPendiente) && Object.keys(guardado.carrito).length > 0;
-      }
+    // Solo se recupera si había productos en el carrito; si no, la tienda arranca eligiendo comercio
+    const carritoGuardado = guardado && guardado.carrito && typeof guardado.carrito === "object" ? guardado.carrito : {};
+    if (guardado && guardado.comercio && Object.keys(carritoGuardado).length > 0) {
+      estado.comercio = guardado.comercio;
+      estado.carrito = carritoGuardado;
+      estado.pedidoPendiente = Boolean(guardado.pedidoPendiente);
     }
     this.state = estado;
   }
@@ -1005,7 +1005,7 @@ export default class App extends React.Component {
             )}
             <p className="sm-wa-aviso">
               <span aria-hidden="true">📲</span>
-              <span>Se abrirá WhatsApp: tocá <strong>Enviar</strong> para que el comercio reciba tu pedido.</span>
+              <span>Se abrirá WhatsApp con tu pedido escrito: <strong>no te olvides de enviarlo</strong>.</span>
             </p>
             <div className="sm-sheet-btns">
               <button
