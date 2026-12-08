@@ -483,6 +483,12 @@ button { -webkit-tap-highlight-color: transparent; }
   margin: 0 0 12px; font-size: 13px; font-weight: 600; line-height: 1.4;
 }
 .sm-pago-aviso--suelto { margin: 16px 0 0; }
+.sm-wa-aviso {
+  display: flex; align-items: flex-start; gap: 8px;
+  background: #e7f9ee; color: #06361a; border: 1.5px solid var(--wa);
+  border-radius: 10px; padding: 10px 12px;
+  margin: 0 0 12px; font-size: 14px; font-weight: 600; line-height: 1.4;
+}
 .sm-pedido-error {
   background: #fdecea; color: var(--tomate-oscuro); border: 1.5px solid var(--tomate);
   border-radius: 10px; padding: 10px 12px; margin: 0 0 12px;
@@ -660,10 +666,34 @@ const formatoWhatsapp = (numero) => {
   return `${resto.slice(0, 3)} ${resto.slice(3, 6)}-${resto.slice(6)}`;
 };
 
+// El comercio elegido y el carrito se guardan en el navegador: en el celular WhatsApp se abre
+// en la misma pestaña y, al volver, la página puede recargarse y perder el carrito.
+const CLAVE_GUARDADO = "sm_tienda_v1";
+const VIGENCIA_GUARDADO_MS = 12 * 60 * 60 * 1000; // 12 horas
+
+const leerGuardado = () => {
+  try {
+    const datos = JSON.parse(localStorage.getItem(CLAVE_GUARDADO) || "null");
+    if (!datos || !datos.guardado || Date.now() - datos.guardado > VIGENCIA_GUARDADO_MS) return null;
+    return datos;
+  } catch (e) {
+    return null;
+  }
+};
+
+const escribirGuardado = (datos) => {
+  try {
+    localStorage.setItem(CLAVE_GUARDADO, JSON.stringify({ ...datos, guardado: Date.now() }));
+  } catch (e) { /* sin almacenamiento disponible: se sigue sin guardar */ }
+};
+
+const esCelular = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
+
 export default class App extends React.Component {
   constructor(props) {
     super(props);
-    this.state = {
+    const guardado = leerGuardado();
+    const estado = {
       latitud: null, longitud: null, comercio: null, value: "", otrabusqueda: false,
       acceptedTerms: true, showTermsModal: false, mostrarOpi: false, mostrarPromos: false,
       trabajadorId: null, carrito: {}, mostrarCarrito: false,
@@ -671,6 +701,14 @@ export default class App extends React.Component {
       errorPedido: "",
       filtroProducto: "",
     };
+    if (guardado) {
+      if (guardado.comercio) estado.comercio = guardado.comercio;
+      if (guardado.carrito && typeof guardado.carrito === "object") {
+        estado.carrito = guardado.carrito;
+        estado.pedidoPendiente = Boolean(guardado.pedidoPendiente) && Object.keys(guardado.carrito).length > 0;
+      }
+    }
+    this.state = estado;
   }
 
   getWebDeviceId = () => {
@@ -836,8 +874,8 @@ export default class App extends React.Component {
     // En el celular, WhatsApp se abre en la misma pestaña cuando el pedido ya está registrado
     // (abrir una pestaña vacía antes hacía que los errores no se vieran en Android).
     // En la PC se abre ya mismo una pestaña nueva para que el navegador no la bloquee.
-    const esCelular = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
-    const ventana = esCelular ? null : window.open("", "_blank");
+    const celular = esCelular();
+    const ventana = celular ? null : window.open("", "_blank");
     this.setState({ enviandoPedido: true, errorPedido: "" });
 
     try {
@@ -877,9 +915,15 @@ export default class App extends React.Component {
         "El pago se realiza personalmente al retirar el pedido en el comercio. " +
         "Por favor, no hagas transferencias previas. Gracias";
 
-      const urlWa = `https://wa.me/${datos.whatsapp}?text=${encodeURIComponent(texto)}`;
+      // Celular: wa.me abre la app de WhatsApp.
+      // PC: WhatsApp Web directo en el chat del comercio (sin la página intermedia de WhatsApp).
+      const urlWa = celular
+        ? `https://wa.me/${datos.whatsapp}?text=${encodeURIComponent(texto)}`
+        : `https://web.whatsapp.com/send?phone=${datos.whatsapp}&text=${encodeURIComponent(texto)}`;
 
       this.setState({ pedidoPendiente: true, enviandoPedido: false });
+      // Se guarda ya mismo: en el celular la página se reemplaza por WhatsApp
+      escribirGuardado({ comercio, carrito: this.state.carrito, pedidoPendiente: true });
       if (ventana && !ventana.closed) ventana.location.href = urlWa;
       else window.location.href = urlWa;
     } catch (err) {
@@ -959,6 +1003,10 @@ export default class App extends React.Component {
             {this.state.errorPedido && (
               <p className="sm-pedido-error" role="alert">⚠️ {this.state.errorPedido}</p>
             )}
+            <p className="sm-wa-aviso">
+              <span aria-hidden="true">📲</span>
+              <span>Se abrirá WhatsApp: tocá <strong>Enviar</strong> para que el comercio reciba tu pedido.</span>
+            </p>
             <div className="sm-sheet-btns">
               <button
                 className="sm-cart-order"
@@ -1160,6 +1208,13 @@ renderTotalizadorGlobal = () => {
   // Panel del comercio: se abre con  https://TU-WEB/#propietario
   componentDidMount() {
     window.addEventListener("hashchange", this.alCambiarHash);
+  }
+
+  componentDidUpdate(prev, prevState) {
+    const s = this.state;
+    if (s.comercio !== prevState.comercio || s.carrito !== prevState.carrito || s.pedidoPendiente !== prevState.pedidoPendiente) {
+      escribirGuardado({ comercio: s.comercio, carrito: s.carrito, pedidoPendiente: s.pedidoPendiente });
+    }
   }
 
   componentWillUnmount() {
