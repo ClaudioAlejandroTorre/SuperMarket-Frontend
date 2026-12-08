@@ -81,6 +81,14 @@ button { -webkit-tap-highlight-color: transparent; }
   margin: 0;
   animation: sm-entrada .6s cubic-bezier(.2,.8,.2,1) both;
 }
+/* Segunda línea del título ("Tienda Virtual"), más chica */
+.sm-hero-sub {
+  display: block;
+  font-size: 0.62em;
+  font-weight: 700;
+  letter-spacing: 0;
+  margin-top: 4px;
+}
 .sm-hero-logo {
   display: block;
   width: 340px;
@@ -1154,8 +1162,10 @@ renderTotalizadorGlobal = () => {
       <div className="sm-page">
         <header className={`sm-hero${NAVIDAD ? " sm-hero--navidad" : ""}`}>
           {NAVIDAD && <span className="sm-nieve" aria-hidden="true" />}
-          <h1 className="sm-hero-title">Tienda Virtual</h1>
-          <h1 className="sm-hero-title">Puerto Libre</h1>
+          <h1 className="sm-hero-title">
+            Puerto Libre
+            <span className="sm-hero-sub">Tienda Virtual</span>
+          </h1>
 
           <div className="sm-hero-row">
             <img
