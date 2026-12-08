@@ -687,7 +687,19 @@ const escribirGuardado = (datos) => {
   } catch (e) { /* sin almacenamiento disponible: se sigue sin guardar */ }
 };
 
-const esCelular = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
+// Celular o tablet: se reconoce por el navegador y, por las dudas, también por la pantalla táctil
+// (con "Versión para computadoras" activada, el navegador del celular se presenta como si fuera una PC).
+const esCelular = () => {
+  try {
+    if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "")) return true;
+    if (navigator.userAgentData && navigator.userAgentData.mobile) return true;
+    const tactil = (navigator.maxTouchPoints || 0) > 0 &&
+      window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    return Boolean(tactil);
+  } catch (e) {
+    return false;
+  }
+};
 
 export default class App extends React.Component {
   constructor(props) {
@@ -921,11 +933,14 @@ export default class App extends React.Component {
         ? `https://wa.me/${datos.whatsapp}?text=${encodeURIComponent(texto)}`
         : `https://web.whatsapp.com/send?phone=${datos.whatsapp}&text=${encodeURIComponent(texto)}`;
 
-      // El pedido ya está armado en WhatsApp: se vacía el carrito para que, al volver,
-      // la tienda quede limpia y no se repita el mismo pedido por error.
-      this.setState({ carrito: {}, mostrarCarrito: false, pedidoPendiente: false, enviandoPedido: false });
+      // El pedido ya está armado en WhatsApp: se vacía el carrito y se vuelve a la lista de
+      // comercios, para que al volver la tienda arranque de cero y no se repita el pedido por error.
+      this.setState({
+        carrito: {}, mostrarCarrito: false, pedidoPendiente: false, enviandoPedido: false,
+        comercio: null, value: "", filtroProducto: "", mostrarPromos: false, mostrarOpi: false,
+      });
       // Se guarda ya mismo: en el celular la página se reemplaza por WhatsApp
-      escribirGuardado({ comercio, carrito: {}, pedidoPendiente: false });
+      escribirGuardado({ comercio: null, carrito: {}, pedidoPendiente: false });
       if (ventana && !ventana.closed) ventana.location.href = urlWa;
       else window.location.href = urlWa;
     } catch (err) {
