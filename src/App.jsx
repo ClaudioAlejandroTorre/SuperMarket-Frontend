@@ -267,7 +267,7 @@ button { -webkit-tap-highlight-color: transparent; }
   background: var(--hoja-claro); border-radius: 12px;
   padding: 10px 14px; margin-bottom: 18px;
 }
-.sm-comercio-actual strong { color: var(--hoja-oscuro); font-family: var(--display); font-size: clamp(21px, 5.6vw, 24px); line-height: 1.15; }
+.sm-comercio-actual strong { color: var(--hoja-oscuro); font-family: var(--display); font-size: clamp(25px, 6.8vw, 30px); line-height: 1.1; }
 .sm-comercio-cambiar {
   background: var(--blanco); color: var(--hoja-oscuro);
   border: 1.5px solid var(--hoja); border-radius: 999px;
