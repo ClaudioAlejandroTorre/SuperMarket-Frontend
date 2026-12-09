@@ -260,7 +260,7 @@ export default class SelectorOficios extends React.Component {
             className="sm-sel-title"
             style={{
               // Letras más altas pero no más anchas: entra en una línea y acompaña a Rubros y Promociones
-              fontSize: "clamp(15px, 4.8vw, 22px)", fontWeight: 800, letterSpacing: "-0.02em",
+              fontSize: "clamp(15px, 4.8vw, 22px)", fontWeight: 800, color: "var(--tomate)", letterSpacing: "-0.02em",
               transform: "scaleY(1.3)", transformOrigin: "left center", margin: "8px 0 20px",
               whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
             }}
@@ -278,7 +278,7 @@ export default class SelectorOficios extends React.Component {
             type="text"
             ref={this.inputRef}
             className="sm-input"
-            placeholder="Escribí las primeras letras"
+            placeholder="Tipeá sus primeras letras"
             value={filtro}
             onChange={this.handleFiltro}
             onKeyDown={this.alPresionarTecla}
