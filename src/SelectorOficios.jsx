@@ -256,7 +256,7 @@ export default class SelectorOficios extends React.Component {
       <div>
         {/* La instrucción se ve solo con el buscador vacío; al escribir desaparece y los resultados suben */}
         {filtro.trim() === "" && (
-          <h3 className="sm-sel-title">📌 Escribí el Producto o decilo por el micrófono del Teclado</h3>
+          <h3 className="sm-sel-title">📌 Escribí el Producto que buscás</h3>
         )}
 
         <div className="sm-input-wrap">
