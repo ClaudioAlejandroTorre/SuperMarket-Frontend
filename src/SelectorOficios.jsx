@@ -258,7 +258,12 @@ export default class SelectorOficios extends React.Component {
         {filtro.trim() === "" && (
           <h3
             className="sm-sel-title"
-            style={{ fontSize: "clamp(14px, 4.6vw, 22px)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
+            style={{
+              // Letras más altas pero no más anchas: entra en una línea y acompaña a Rubros y Promociones
+              fontSize: "clamp(15px, 4.8vw, 22px)", fontWeight: 800, letterSpacing: "-0.02em",
+              transform: "scaleY(1.3)", transformOrigin: "left center", margin: "8px 0 20px",
+              whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
+            }}
           >
             📌 Escribí el Producto que buscás
           </h3>
@@ -273,7 +278,7 @@ export default class SelectorOficios extends React.Component {
             type="text"
             ref={this.inputRef}
             className="sm-input"
-            placeholder="Tecleá su primer letra"
+            placeholder="Escribí las primeras letras"
             value={filtro}
             onChange={this.handleFiltro}
             onKeyDown={this.alPresionarTecla}
