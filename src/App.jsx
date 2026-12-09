@@ -126,6 +126,12 @@ button { -webkit-tap-highlight-color: transparent; }
   transform: rotate(-2deg);
   animation: sm-entrada .6s .12s cubic-bezier(.2,.8,.2,1) both;
 }
+@media (max-width: 560px) {
+  .sm-hero { padding: 26px 16px 86px; }
+  .sm-hero-row { gap: 10px; margin-top: 14px; }
+  .sm-hero-img { width: 42vw; }
+  .sm-hero-tag { font-size: 14px; line-height: 1.25; padding: 6px 10px 6px 18px; max-width: 46vw; }
+}
 /* ---------- Portada navideña ---------- */
 .sm-hero--navidad {
   background:
@@ -279,7 +285,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .sm-comercio-info { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .sm-comercio-datos {
   display: flex; flex-wrap: wrap; gap: 4px 14px;
-  font-size: 13px; font-weight: 600; color: var(--apagado);
+  font-size: 15px; font-weight: 600; color: var(--apagado);
 }
 
 
@@ -654,7 +660,9 @@ button { -webkit-tap-highlight-color: transparent; }
 .sm-promo-boton:hover { background: var(--tomate-oscuro); border-color: var(--tomate-oscuro); color: #fff; }
 .sm-comercio-btns { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; }
 @media (max-width: 560px) {
-  .sm-comercio-btns { flex: 1 1 100%; justify-content: flex-start; }
+  .sm-comercio-btns { flex: 1 1 100%; justify-content: flex-start; flex-wrap: nowrap; }
+  /* Opiniones y Cambiar de Comercio, uno al lado del otro */
+  .sm-comercio-btns .sm-comercio-cambiar { flex: 1 1 0; padding: 8px 10px; white-space: nowrap; text-align: center; }
 }
 
 .sm-pie { text-align: center; color: var(--apagado); font-size: 13px; padding: 22px 16px 0; }
@@ -1173,7 +1181,7 @@ renderTotalizadorGlobal = () => {
               src={NAVIDAD ? navidadImg : laburantesImg}
               alt={NAVIDAD ? "Puerto Libre Tienda Virtual - Felices Fiestas" : "les Deseamos"}
             />
-            <p className="sm-hero-tag">Consultá y hace tu Pedido{NAVIDAD ? " 🎄" : ""}</p>
+            <p className="sm-hero-tag">Consultá y hacé tu Pedido{NAVIDAD ? " 🎄" : ""}</p>
           </div>
         </header>
 
