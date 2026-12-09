@@ -1171,7 +1171,7 @@ renderTotalizadorGlobal = () => {
         <header className={`sm-hero${NAVIDAD ? " sm-hero--navidad" : ""}`}>
           {NAVIDAD && <span className="sm-nieve" aria-hidden="true" />}
           <h1 className="sm-hero-title">
-            Puerto Libre
+            Puerto Shop
             <span className="sm-hero-sub">Tienda Virtual</span>
           </h1>
 
@@ -1179,7 +1179,7 @@ renderTotalizadorGlobal = () => {
             <img
               className="sm-hero-img"
               src={NAVIDAD ? navidadImg : laburantesImg}
-              alt={NAVIDAD ? "Puerto Libre Tienda Virtual - Felices Fiestas" : "les Deseamos"}
+              alt={NAVIDAD ? "Puerto Shop Tienda Virtual - Felices Fiestas" : "les Deseamos"}
             />
             <p className="sm-hero-tag">Consultá y hacé tu Pedido{NAVIDAD ? " 🎄" : ""}</p>
           </div>
