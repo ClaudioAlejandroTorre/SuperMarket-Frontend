@@ -6,6 +6,21 @@ import { ProductoCard, aItem, filtrarCercanos } from "./Appi";
 
 let ubicacionYaVerificada = false;
 
+// Botón "Ver Rubros": mismo tamaño y estilo que el de "🔥 Promociones" (Promos.jsx)
+const CSS_RUBROS = `
+.sm-rubros-link {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; cursor: pointer; font: inherit; text-align: left;
+  background: var(--blanco); color: var(--hoja-oscuro);
+  border: 1.5px solid var(--hoja); border-radius: 14px; padding: 14px 18px;
+  font-family: var(--display); font-weight: 800; font-size: 20px;
+  transition: background .15s, color .15s;
+}
+.sm-rubros-link:hover { background: var(--hoja-claro); }
+.sm-rubros-flecha { font-size: 26px; line-height: 1; transition: transform .2s; }
+.sm-rubros-flecha--abierta { transform: rotate(90deg); }
+`;
+
 // Palabras que no cuentan al buscar (por ejemplo, la "y" de "Cafés, Tés y Yerbas")
 const CONECTORES = new Set([
   "y", "e", "o", "u", "de", "del", "la", "las", "el", "los", "con", "para", "en", "a", "al", "por", "sin",
@@ -264,8 +279,10 @@ export default class SelectorOficios extends React.Component {
         {/* Link "Ver Rubros": solo con el buscador vacío */}
         {comercioId != null && filtro.trim() === "" && (
           <div className="sm-rubros-ver">
-            <button type="button" className="sm-link" onClick={this.alternarRubros} aria-expanded={this.state.verRubros}>
-              {this.state.verRubros ? "Ocultar Rubros ▲" : "Ver Rubros ▼"}
+            <style>{CSS_RUBROS}</style>
+            <button type="button" className="sm-rubros-link" onClick={this.alternarRubros} aria-expanded={this.state.verRubros}>
+              <span>📂 {this.state.verRubros ? "Ocultar Rubros" : "Ver Rubros"}</span>
+              <span aria-hidden="true" className={`sm-rubros-flecha${this.state.verRubros ? " sm-rubros-flecha--abierta" : ""}`}>›</span>
             </button>
             {this.state.verRubros && (
               this.state.cargandoRubros ? (
