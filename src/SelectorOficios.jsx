@@ -45,6 +45,8 @@ export default class SelectorOficios extends React.Component {
   constructor(props) {
     super(props);
     this.timerBusqueda = null;
+    this.timerTeclado = null;   // cierra el teclado cuando el cliente deja de tipear
+    this.ultimaTecla = 0;
     this.controladorFetch = null;
     this.inputRef = React.createRef();
 
@@ -85,8 +87,21 @@ export default class SelectorOficios extends React.Component {
 
   componentWillUnmount() {
     if (this.timerBusqueda) clearTimeout(this.timerBusqueda);
+    if (this.timerTeclado) clearTimeout(this.timerTeclado);
     if (this.controladorFetch) this.controladorFetch.abort();
   }
+
+  // Cierra el teclado para ver los productos, pero solo cuando el cliente dejó de tipear
+  // un momento (si se cerraba en medio de una palabra, el dedo caía en la barra del navegador).
+  programarCierreTeclado = () => {
+    if (this.timerTeclado) clearTimeout(this.timerTeclado);
+    const PAUSA_MS = 1300;
+    const espera = Math.max(0, PAUSA_MS - (Date.now() - this.ultimaTecla));
+    this.timerTeclado = setTimeout(() => {
+      const input = this.inputRef.current;
+      if (input && document.activeElement === input && this.state.productos.length > 0) input.blur();
+    }, espera);
+  };
 
   obtenerLocalidadDesdeNavegador = () => {
     if (!("geolocation" in navigator)) {
@@ -118,6 +133,9 @@ export default class SelectorOficios extends React.Component {
     const texto = e.target.value;
     this.setState({ filtro: texto });
 
+    // Mientras el cliente tipea, el teclado no se cierra
+    this.ultimaTecla = Date.now();
+    if (this.timerTeclado) clearTimeout(this.timerTeclado);
     if (this.timerBusqueda) clearTimeout(this.timerBusqueda);
 
     const filtroLimpio = texto.trim().toLowerCase();
@@ -148,9 +166,9 @@ export default class SelectorOficios extends React.Component {
           const lat = this.state.latitud ?? this.props.latitud;
           const lon = this.state.longitud ?? this.props.longitud;
           const productos = filtrarCercanos(datos.productos || [], lat, lon).map((p) => aItem(p));
-          // El teclado NO se cierra solo: si se cerraba mientras el cliente seguía escribiendo,
-          // su dedo tocaba lo que quedaba debajo (barra del navegador) y salía de la web.
-          this.setState({ productos, rubros: datos.rubros || [], cargando: false });
+          this.setState({ productos, rubros: datos.rubros || [], cargando: false }, () => {
+            if (productos.length > 0) this.programarCierreTeclado();
+          });
           return;
         }
 
