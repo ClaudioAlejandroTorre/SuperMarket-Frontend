@@ -1103,7 +1103,7 @@ renderTotalizadorGlobal = () => {
               <button className="sm-back" onClick={() => this.setState({ mostrarPromos: false })}>
                 ⬅ Volver
               </button>
-              <span className="sm-brand">{this.state.comercio?.nombre || "SuperMarket"}</span>
+              <span className="sm-brand">{this.state.comercio?.nombre || "Puerto Store"}</span>
             </div>
           </div>
 
@@ -1126,7 +1126,7 @@ renderTotalizadorGlobal = () => {
               <button className="sm-back" onClick={() => this.setState({ mostrarOpi: false })}>
                 ⬅ Volver
               </button>
-              <span className="sm-brand">{this.state.comercio?.nombre || "SuperMarket"}</span>
+              <span className="sm-brand">{this.state.comercio?.nombre || "Puerto Store"}</span>
             </div>
           </div>
 
@@ -1149,7 +1149,7 @@ renderTotalizadorGlobal = () => {
               <button className="sm-back" onClick={() => this.setState({ value: "", filtroProducto: "", otrabusqueda: true })}>
                 ⬅ Seguir con otro Producto
               </button>
-              <span className="sm-brand">{this.state.comercio?.nombre || "SuperMarket"}</span>
+              <span className="sm-brand">{this.state.comercio?.nombre || "Puerto Store"}</span>
             </div>
           </div>
 
@@ -1171,7 +1171,7 @@ renderTotalizadorGlobal = () => {
         <header className={`sm-hero${NAVIDAD ? " sm-hero--navidad" : ""}`}>
           {NAVIDAD && <span className="sm-nieve" aria-hidden="true" />}
           <h1 className="sm-hero-title">
-            Puerto Shop
+            Puerto Store
             <span className="sm-hero-sub">Tienda Virtual</span>
           </h1>
 
@@ -1179,7 +1179,7 @@ renderTotalizadorGlobal = () => {
             <img
               className="sm-hero-img"
               src={NAVIDAD ? navidadImg : laburantesImg}
-              alt={NAVIDAD ? "Puerto Shop Tienda Virtual - Felices Fiestas" : "les Deseamos"}
+              alt={NAVIDAD ? "Puerto Store Tienda Virtual - Felices Fiestas" : "les Deseamos"}
             />
             <p className="sm-hero-tag">Consultá y hacé tu Pedido{NAVIDAD ? " 🎄" : ""}</p>
           </div>
