@@ -50,8 +50,23 @@ export const aItem = (item, servicio) => ({
   servicio: servicio || item.servicio,
 });
 
-// Tarjeta de un producto con su botón de carrito
-export function ProductoCard({ item, carrito, onAgregarUnidad, onQuitarUnidad }) {
+// Marca en amarillo las palabras que empiezan con lo buscado (sin importar tildes ni mayúsculas)
+const resaltarTexto = (texto, buscado) => {
+  const tokens = normalizar(buscado).split(/[^a-z0-9]+/).filter((t) => t && !RELLENO.has(t));
+  if (!texto || tokens.length === 0) return texto;
+  return String(texto).split(/([\p{L}\p{N}]+)/u).map((parte, i) => {
+    const n = normalizar(parte);
+    return n && tokens.some((t) => n.startsWith(t)) ? (
+      <mark key={i} style={{ background: "#ffe066", color: "inherit", padding: "0 2px", borderRadius: 3 }}>{parte}</mark>
+    ) : (
+      parte
+    );
+  });
+};
+
+// Tarjeta de un producto con su botón de carrito.
+// "resaltar": en los resultados del buscador se ve la descripción completa con la palabra buscada marcada.
+export function ProductoCard({ item, carrito, onAgregarUnidad, onQuitarUnidad, resaltar }) {
   if (!item) return null;
   const keyGlobal = `${item.servicio}_${item.uid}`;
   const itemEnCarrito = (carrito || {})[keyGlobal];
@@ -70,8 +85,14 @@ export function ProductoCard({ item, carrito, onAgregarUnidad, onQuitarUnidad })
       </div>
 
       <div className="sm-card-body">
-        <h3 className="sm-card-name">{item.nombre}</h3>
-        <p className="sm-card-desc">{item.penales}</p>
+        <h3 className="sm-card-name">{resaltar ? resaltarTexto(item.nombre, resaltar) : item.nombre}</h3>
+        {resaltar ? (
+          <p className="sm-card-desc" style={{ display: "block", WebkitLineClamp: "unset", overflow: "visible" }}>
+            {resaltarTexto(item.penales, resaltar)}
+          </p>
+        ) : (
+          <p className="sm-card-desc">{item.penales}</p>
+        )}
 
         <div className="sm-actions">
           {cantidadEnCarrito === 0 ? (

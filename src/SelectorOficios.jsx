@@ -310,6 +310,7 @@ export default class SelectorOficios extends React.Component {
                     carrito={this.props.carrito}
                     onAgregarUnidad={this.props.onAgregarUnidad}
                     onQuitarUnidad={this.props.onQuitarUnidad}
+                    resaltar={filtro.trim()}
                   />
                 ))}
               </div>
