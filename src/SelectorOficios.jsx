@@ -1,10 +1,8 @@
 import React from "react";
 import { API_URL } from "./config";
-import { ProductoCard, aItem, filtrarCercanos } from "./Appi";
+import { ProductoCard, aItem } from "./Appi";
 
 // Los estilos están en la hoja global que inyecta App.jsx (clases "sm-...").
-
-let ubicacionYaVerificada = false;
 
 // Botón "Ver Rubros": mismo tamaño y estilo que el de "🔥 Promociones" (Promos.jsx)
 const CSS_RUBROS = `
@@ -55,9 +53,6 @@ export default class SelectorOficios extends React.Component {
     this.inputRef = React.createRef();
 
     this.state = {
-      latitud: null,
-      longitud: null,
-      permiso: null,
       filtro: "",
       oficiosFiltrados: [],
       detalles: {},
@@ -69,24 +64,6 @@ export default class SelectorOficios extends React.Component {
       cargandoRubros: false,
       errorRubros: false,
     };
-  }
-
-  async componentDidMount() {
-    if (this.props.latitud != null && this.props.longitud != null) {
-      this.setState({
-        latitud: this.props.latitud,
-        longitud: this.props.longitud,
-        permiso: true,
-      });
-      return;
-    }
-
-    if (!ubicacionYaVerificada) {
-      ubicacionYaVerificada = true;
-      this.obtenerLocalidadDesdeNavegador();
-    } else {
-      this.setState({ permiso: true });
-    }
   }
 
   componentWillUnmount() {
@@ -105,32 +82,6 @@ export default class SelectorOficios extends React.Component {
       const input = this.inputRef.current;
       if (input && document.activeElement === input && this.state.productos.length > 0) input.blur();
     }, espera);
-  };
-
-  obtenerLocalidadDesdeNavegador = () => {
-    if (!("geolocation" in navigator)) {
-      alert("Tu navegador no soporta geolocalización.");
-      this.setState({ permiso: false });
-      return;
-    }
-
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const lat = position.coords.latitude;
-        const lon = position.coords.longitude;
-        this.setState({ latitud: lat, longitud: lon, permiso: true });
-
-        if (typeof this.props.onUbicacionObtenida === "function") {
-          this.props.onUbicacionObtenida(lat, lon);
-        }
-      },
-      (error) => {
-        console.error("Error al obtener ubicación:", error);
-        alert("Permiso denegado: Se necesita acceso a la ubicación para usar la app.");
-        this.setState({ permiso: false });
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
   };
 
   handleFiltro = (e) => {
@@ -167,9 +118,7 @@ export default class SelectorOficios extends React.Component {
           );
           if (!respuesta.ok) throw new Error("Error al buscar productos");
           const datos = await respuesta.json();
-          const lat = this.state.latitud ?? this.props.latitud;
-          const lon = this.state.longitud ?? this.props.longitud;
-          const productos = filtrarCercanos(datos.productos || [], lat, lon).map((p) => aItem(p));
+          const productos = (datos.productos || []).map((p) => aItem(p));
           this.setState({ productos, rubros: datos.rubros || [], cargando: false }, () => {
             if (productos.length > 0) this.programarCierreTeclado();
           });
@@ -249,30 +198,8 @@ export default class SelectorOficios extends React.Component {
   };
 
   render() {
-    const { permiso, oficiosFiltrados, detalles, filtro, cargando, productos } = this.state;
+    const { oficiosFiltrados, detalles, filtro, cargando, productos } = this.state;
     const { value, setValue, habilitado, comercioId } = this.props;
-
-    if (permiso === false) {
-      return (
-        <div className="sm-block">
-          <p>
-            No se puede usar la web sin activar el permiso de ubicación en el navegador.
-          </p>
-          <button className="sm-btn" onClick={this.obtenerLocalidadDesdeNavegador}>
-            Reintentar permiso de ubicación
-          </button>
-        </div>
-      );
-    }
-
-    if (permiso === null) {
-      return (
-        <div className="sm-block">
-          <div className="sm-spinner" />
-          <p className="sm-status--muted" style={{ margin: 0 }}>Verificando ubicación...</p>
-        </div>
-      );
-    }
 
     return (
       <div>

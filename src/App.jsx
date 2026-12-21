@@ -738,7 +738,7 @@ export default class App extends React.Component {
     super(props);
     const guardado = leerGuardado();
     const estado = {
-      latitud: null, longitud: null, comercio: null, value: "", otrabusqueda: false,
+      comercio: null, value: "", otrabusqueda: false,
       acceptedTerms: true, showTermsModal: false, mostrarOpi: false, mostrarPromos: false,
       trabajadorId: null, carrito: {}, mostrarCarrito: false,
       pedidoPendiente: false, mostrarAvisoCambio: false, enviandoPedido: false,
@@ -868,22 +868,6 @@ export default class App extends React.Component {
     return { cantidad, total, items };
   };
 
-  registrarTrackingPedido = async (wasap, dni) => {
-    try {
-      const combinedId = `${this.getWebDeviceId()}-NAVEGADOR-${wasap}`;
-      await fetch(`${API_URL}/tracking/`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          latitud: parseFloat(this.state.latitud || 0),
-          longitud: parseFloat(this.state.longitud || 0),
-          id_android: combinedId,
-          comercio_id: this.state.comercio?.id ?? null,
-        }),
-      });
-    } catch (e) { console.log("Error tracking:", e); }
-  };
-
   // Dirección y WhatsApp del comercio elegido (debajo de su nombre)
   renderDatosComercio = () => {
     const c = this.state.comercio;
@@ -900,8 +884,6 @@ export default class App extends React.Component {
       </span>
     );
   };
-
-  guardarUbicacion = (lat, lon) => this.setState({ latitud: lat, longitud: lon });
 
   pedirPorWhatsapp = async () => {
     if (this.state.enviandoPedido) return;
@@ -933,8 +915,6 @@ export default class App extends React.Component {
         body: JSON.stringify({
           comercio_id: comercio.id,
           id_android: `${this.getWebDeviceId()}-NAVEGADOR`,
-          latitud: parseFloat(this.state.latitud || 0),
-          longitud: parseFloat(this.state.longitud || 0),
           items: items.map((p) => ({ trabajador_id: p.idt, cantidad: p.cantidad })),
         }),
       });
@@ -1167,7 +1147,7 @@ renderTotalizadorGlobal = () => {
 
           <Appi
             comercioId={this.state.comercio?.id}
-            tieneAcceso={this.state.value} userLatitud={this.state.latitud} userLongitud={this.state.longitud}
+            tieneAcceso={this.state.value}
             carrito={this.state.carrito} onAgregarUnidad={this.agregarUnidadCarrito}
             onQuitarUnidad={this.quitarUnidadCarrito}
             filtroProducto={this.state.filtroProducto}
@@ -1243,7 +1223,6 @@ renderTotalizadorGlobal = () => {
                 comercioId={this.state.comercio?.id}
                 value={this.state.value} setValue={(val, filtro) => this.setState({ value: val, filtroProducto: filtro || "" })}
                 habilitado={true} otrabusqueda={this.state.otrabusqueda}
-                onUbicacionObtenida={this.guardarUbicacion} latitud={this.state.latitud} longitud={this.state.longitud}
                 carrito={this.state.carrito}
                 onAgregarUnidad={this.agregarUnidadCarrito}
                 onQuitarUnidad={this.quitarUnidadCarrito}

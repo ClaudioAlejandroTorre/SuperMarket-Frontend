@@ -4,18 +4,6 @@ import emblemaImg from "./assets/emblema.png";
 
 // Los estilos están en la hoja global que inyecta App.jsx (clases "sm-...").
 
-const calcularDistanciaKm = (lat1, lon1, lat2, lon2) => {
-  const R = 6371;
-  const toRad = (value) => (value * Math.PI) / 180;
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c;
-};
-
 // Misma regla que el buscador: cada palabra tecleada es el comienzo de alguna palabra
 // del nombre o la descripción del producto (sin importar tildes ni mayúsculas).
 const RELLENO = new Set([
@@ -47,19 +35,6 @@ const coincideProducto = (item, buscado, nivel = "todo") => {
 };
 
 // ---------- Piezas compartidas con el buscador (SelectorOficios) ----------
-
-// Deja solo los productos a 30 km o menos del cliente (si hay coordenadas)
-export const filtrarCercanos = (lista, latitud, longitud) => {
-  const lat1 = parseFloat(latitud);
-  const lon1 = parseFloat(longitud);
-  if (isNaN(lat1) || isNaN(lon1)) return lista;
-  return lista.filter((item) => {
-    const lat2 = parseFloat(item.Latitud);
-    const lon2 = parseFloat(item.Longitud);
-    if (isNaN(lat2) || isNaN(lon2)) return true;
-    return calcularDistanciaKm(lat1, lon1, lat2, lon2) <= 30;
-  });
-};
 
 // Convierte un producto del servidor al formato que usan la tarjeta y el carrito.
 // uid = id del producto: así el mismo producto suma en el carrito venga de donde venga.
@@ -147,8 +122,6 @@ export default class Appi extends React.Component {
     ingresandoClave: false,
     claveInput: "",
     resultados: [],
-    userLatitud: this.props.userLatitud,
-    userLongitud: this.props.userLongitud,
     cargando: true,
     mostrarInputClave: false,
   };
@@ -184,10 +157,8 @@ export default class Appi extends React.Component {
       const data = await res.json();
       const lista = data.trabajadores || [];
 
-      const listaCercanos = filtrarCercanos(lista, this.state.userLatitud, this.state.userLongitud)
-        .map((item) => aItem(item, query));
-
-      this.setState({ resultados: listaCercanos });
+      // Se muestran todos los productos del comercio (sin filtro por distancia)
+      this.setState({ resultados: lista.map((item) => aItem(item, query)) });
     } catch (error) {
       console.error("❌ Error en fetch trabajadores:", error);
       alert("Error: No se pudieron cargar los trabajadores.");
