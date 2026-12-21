@@ -1247,17 +1247,18 @@ renderTotalizadorGlobal = () => {
                 carrito={this.state.carrito}
                 onAgregarUnidad={this.agregarUnidadCarrito}
                 onQuitarUnidad={this.quitarUnidadCarrito}
+                debajoDeRubros={
+                  /* Promociones: botón pegado debajo de "Ver Rubros", en la misma tarjeta */
+                  <Promos
+                    comercio={this.state.comercio}
+                    modo="enlace"
+                    onAbrir={() => this.setState({ mostrarPromos: true })}
+                  />
+                }
               />
             </>
           )}
         </main>
-
-        {/* Promociones: franja con enlace a la página de promociones del comercio */}
-        <Promos
-          comercio={this.state.comercio}
-          modo="enlace"
-          onAbrir={() => this.setState({ mostrarPromos: true })}
-        />
 
         {this.state.mostrarComoComprar && !this.state.comercio && <ComoComprar />}
 

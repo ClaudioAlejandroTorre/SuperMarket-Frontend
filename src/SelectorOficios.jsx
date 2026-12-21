@@ -19,6 +19,10 @@ const CSS_RUBROS = `
 .sm-rubros-link:hover { background: var(--hoja-claro); }
 .sm-rubros-flecha { font-size: 26px; line-height: 1; transition: transform .2s; }
 .sm-rubros-flecha--abierta { transform: rotate(90deg); }
+/* Promociones pegado debajo de "Ver Rubros", dentro de la misma tarjeta blanca */
+.sm-promos-junto:empty { display: none; }
+.sm-promos-junto { margin-top: 10px; }
+.sm-promos-junto > * { margin: 0 !important; padding: 0 !important; max-width: none !important; }
 `;
 
 // Palabras que no cuentan al buscar (por ejemplo, la "y" de "Cafés, Tés y Yerbas")
@@ -312,6 +316,8 @@ export default class SelectorOficios extends React.Component {
               <span>📂 {this.state.verRubros ? "Ocultar Rubros" : "Ver Rubros"}</span>
               <span aria-hidden="true" className={`sm-rubros-flecha${this.state.verRubros ? " sm-rubros-flecha--abierta" : ""}`}>›</span>
             </button>
+            {/* Botón de Promociones (lo pasa App.jsx), justo debajo de "Ver Rubros" */}
+            {this.props.debajoDeRubros && <div className="sm-promos-junto">{this.props.debajoDeRubros}</div>}
             {this.state.verRubros && (
               this.state.cargandoRubros ? (
                 <p className="sm-status">Cargando rubros...</p>
