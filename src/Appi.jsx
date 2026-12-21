@@ -100,8 +100,14 @@ export function ProductoCard({ item, carrito, onAgregarUnidad, onQuitarUnidad })
 
         <div className="sm-actions">
           {cantidadEnCarrito === 0 ? (
-            <button className="sm-add" onClick={() => onAgregarUnidad(item)}>
-              🛒 Agregar al carrito
+            <button className="sm-add" onClick={() => onAgregarUnidad(item)} aria-label={`Agregar ${item.nombre} al carrito`}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="6" cy="19" r="2" />
+                <circle cx="17" cy="19" r="2" />
+                <path d="M17 17H6V3H4" />
+                <path d="M6 5l14 1-1 7H6" />
+              </svg>
+              Agregar
             </button>
           ) : (
             <div className="sm-qty">

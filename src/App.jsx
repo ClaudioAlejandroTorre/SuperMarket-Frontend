@@ -367,12 +367,17 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 .sm-actions { margin-top: auto; padding-top: 8px; display: flex; flex-direction: column; gap: 4px; }
 
+/* Botón "Agregar": verde, angosto y a la derecha, con el carrito dibujado en líneas blancas */
 .sm-add {
-  width: 100%; border: 0; border-radius: 10px; cursor: pointer;
-  background: var(--tomate); color: #fff; font-weight: 700; font-size: 15px; padding: 12px 8px;
+  align-self: flex-end;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  height: 40px; min-width: 96px; padding: 0 12px;
+  border: 0; border-radius: 8px; cursor: pointer;
+  background: var(--hoja); color: #fff; font-weight: 700; font-size: 15px; line-height: 1;
   transition: background .15s, transform .1s;
 }
-.sm-add:hover { background: var(--tomate-oscuro); }
+.sm-add svg { width: 26px; height: 26px; flex: none; }
+.sm-add:hover { background: var(--hoja-oscuro); }
 .sm-add:active { transform: scale(.98); }
 
 .sm-qty {
