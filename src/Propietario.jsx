@@ -583,14 +583,19 @@ class PanelComercio extends React.Component {
     whatsapp: "",
     direccion: "",
     localidad: "",
+    horario: "",
     guardando: false,
     mensaje: null,
+    subiendoFoto: false,
+    mensajeFoto: null,
     actual: "",
     nueva: "",
     repetir: "",
     cambiando: false,
     mensajeClave: null,
   };
+
+  inputFoto = React.createRef();
 
   componentDidMount() {
     this.cargar();
@@ -602,7 +607,7 @@ class PanelComercio extends React.Component {
       const d = await this.props.pedir("/propietario/comercio");
       this.setState({
         cargando: false, datos: d,
-        whatsapp: d.whatsapp, direccion: d.direccion, localidad: d.localidad,
+        whatsapp: d.whatsapp, direccion: d.direccion, localidad: d.localidad, horario: d.horario || "",
       });
     } catch (e) {
       if (e.message !== "Sesión vencida") this.setState({ cargando: false, error: "No se pudieron cargar los datos del comercio." });
@@ -611,21 +616,48 @@ class PanelComercio extends React.Component {
 
   guardar = async (e) => {
     if (e) e.preventDefault();
-    const { whatsapp, direccion, localidad } = this.state;
+    const { whatsapp, direccion, localidad, horario } = this.state;
     this.setState({ guardando: true, mensaje: null });
     try {
       const d = await this.props.pedir("/propietario/comercio", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ whatsapp, direccion, localidad }),
+        body: JSON.stringify({ whatsapp, direccion, localidad, horario }),
       });
       this.setState({
         guardando: false, datos: d,
-        whatsapp: d.whatsapp, direccion: d.direccion, localidad: d.localidad,
+        whatsapp: d.whatsapp, direccion: d.direccion, localidad: d.localidad, horario: d.horario || "",
         mensaje: { tipo: "ok", texto: "✅ Datos guardados" },
       });
     } catch (error) {
       this.setState({ guardando: false, mensaje: { tipo: "error", texto: "⚠️ " + (error.message || "No se pudo guardar") } });
+    }
+  };
+
+  // Foto o logo del comercio: se sube apenas se elige (no espera a "Guardar datos")
+  elegirFoto = async (e) => {
+    const archivo = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!archivo) return;
+    this.setState({ subiendoFoto: true, mensajeFoto: null });
+    try {
+      const reducida = await reducirImagen(archivo, 800);
+      const formulario = new FormData();
+      formulario.append("file", reducida, "logo.jpg");
+      const d = await this.props.pedir("/propietario/comercio/foto", { method: "POST", body: formulario });
+      this.setState((st) => ({ subiendoFoto: false, datos: { ...st.datos, foto: d.foto }, mensajeFoto: { tipo: "ok", texto: "✅ Foto guardada" } }));
+    } catch (error) {
+      this.setState({ subiendoFoto: false, mensajeFoto: { tipo: "error", texto: "⚠️ " + (error.message || "No se pudo subir la foto") } });
+    }
+  };
+
+  quitarFoto = async () => {
+    this.setState({ subiendoFoto: true, mensajeFoto: null });
+    try {
+      const d = await this.props.pedir("/propietario/comercio/foto", { method: "DELETE" });
+      this.setState((st) => ({ subiendoFoto: false, datos: { ...st.datos, foto: d.foto }, mensajeFoto: { tipo: "ok", texto: "✅ Foto quitada" } }));
+    } catch (error) {
+      this.setState({ subiendoFoto: false, mensajeFoto: { tipo: "error", texto: "⚠️ " + (error.message || "No se pudo quitar la foto") } });
     }
   };
 
@@ -658,8 +690,8 @@ class PanelComercio extends React.Component {
 
   render() {
     const {
-      cargando, error, datos, whatsapp, direccion, localidad, guardando, mensaje,
-      actual, nueva, repetir, cambiando, mensajeClave,
+      cargando, error, datos, whatsapp, direccion, localidad, horario, guardando, mensaje,
+      subiendoFoto, mensajeFoto, actual, nueva, repetir, cambiando, mensajeClave,
     } = this.state;
 
     if (cargando) {
@@ -679,8 +711,41 @@ class PanelComercio extends React.Component {
       );
     }
 
+    const foto = datos && datos.foto;
     return (
       <>
+        <div className="sm-prop-alta">
+          <h2>🏪 Foto o logo del comercio</h2>
+          <div className="sm-prop-fila">
+            {foto ? (
+              <img className="sm-prop-img" style={{ borderRadius: "50%" }} src={foto} alt="Foto del comercio" />
+            ) : (
+              <div className="sm-prop-img" style={{ borderRadius: "50%" }} aria-hidden="true">🏪</div>
+            )}
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <button
+                type="button"
+                className="sm-prop-btn-foto"
+                style={{ width: "auto", padding: "8px 14px" }}
+                onClick={() => this.inputFoto.current && this.inputFoto.current.click()}
+                disabled={subiendoFoto}
+              >
+                📷 {subiendoFoto ? "Subiendo..." : foto ? "Cambiar foto" : "Elegir foto"}
+              </button>
+              {foto && (
+                <button type="button" className="sm-prop-quitar" onClick={this.quitarFoto} disabled={subiendoFoto}>
+                  🗑️ Quitar foto
+                </button>
+              )}
+            </div>
+            <input ref={this.inputFoto} type="file" accept="image/*" style={{ display: "none" }} onChange={this.elegirFoto} />
+          </div>
+          <p className="sm-prop-label" style={{ margin: 0 }}>
+            Se ve redonda junto al nombre de tu comercio en la tienda. Queda mejor una foto cuadrada del logo o del frente del local.
+          </p>
+          {mensajeFoto && <p className={mensajeFoto.tipo === "ok" ? "sm-prop-ok" : "sm-prop-error"}>{mensajeFoto.texto}</p>}
+        </div>
+
         <form className="sm-prop-alta" onSubmit={this.guardar}>
           <h2>📲 WhatsApp para pedidos</h2>
           {datos && !datos.tiene_whatsapp && (
@@ -720,6 +785,17 @@ class PanelComercio extends React.Component {
             placeholder="Ej.: La Plata"
             value={localidad}
             onChange={(e) => this.setState({ localidad: e.target.value, mensaje: null })}
+          />
+
+          <h2 style={{ marginTop: 10 }}>🕒 Horario de atención</h2>
+          <label className="sm-prop-label" htmlFor="mc-hor">Días y horarios · {horario.length}/120</label>
+          <input
+            id="mc-hor"
+            className="sm-prop-campo"
+            maxLength={120}
+            placeholder="Ej.: Mar a Sáb 10 a 21 · Dom 10:30 a 16 · Lun cerrado"
+            value={horario}
+            onChange={(e) => this.setState({ horario: e.target.value, mensaje: null })}
           />
 
           <div className="sm-prop-alta-btns">

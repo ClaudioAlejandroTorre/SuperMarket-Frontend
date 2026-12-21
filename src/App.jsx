@@ -283,6 +283,11 @@ button { -webkit-tap-highlight-color: transparent; }
 .sm-comercio-cambiar:hover { background: var(--hoja); color: #fff; }
 .sm-comercio-btns { display: flex; gap: 8px; flex: none; }
 .sm-comercio-info { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.sm-comercio-titulo { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.sm-comercio-foto {
+  width: 52px; height: 52px; flex: none; border-radius: 50%; object-fit: cover;
+  background: #fff; box-shadow: 0 0 0 2px var(--blanco), 0 0 0 3.5px var(--hoja);
+}
 .sm-comercio-datos {
   display: flex; flex-wrap: wrap; gap: 4px 14px;
   font-size: 15px; font-weight: 600; color: var(--apagado);
@@ -885,11 +890,13 @@ export default class App extends React.Component {
     if (!c) return null;
     const direccion = [c.direccion, c.localidad].filter(Boolean).join(", ");
     const wa = c.whatsapp || "";
-    if (!direccion && !wa) return null;
+    const horario = c.horario || "";
+    if (!direccion && !wa && !horario) return null;
     return (
       <span className="sm-comercio-datos">
         {direccion && <span>📍 {direccion}</span>}
         {wa && <span>📲 {formatoWhatsapp(wa)}</span>}
+        {horario && <span>🕒 {horario}</span>}
       </span>
     );
   };
@@ -1207,7 +1214,14 @@ renderTotalizadorGlobal = () => {
             <>
               <div className="sm-comercio-actual">
                 <div className="sm-comercio-info">
-                  <span>🏪 <strong>{this.state.comercio?.nombre}</strong></span>
+                  <span className="sm-comercio-titulo">
+                    {this.state.comercio?.foto ? (
+                      <img className="sm-comercio-foto" src={this.state.comercio.foto} alt="" />
+                    ) : (
+                      <span aria-hidden="true">🏪</span>
+                    )}
+                    <strong>{this.state.comercio?.nombre}</strong>
+                  </span>
                   {this.renderDatosComercio()}
                 </div>
                 <div className="sm-comercio-btns">

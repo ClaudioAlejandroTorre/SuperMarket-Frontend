@@ -55,6 +55,14 @@ export default class SelectorComercios extends React.Component {
       );
     }
 
+    // Si algún comercio tiene foto, los que no tienen muestran un círculo con 🏪 para que la lista quede pareja
+    const hayFotos = comercios.some((c) => c.foto);
+    const circulo = {
+      width: 40, height: 40, flex: "none", borderRadius: "50%", objectFit: "cover",
+      background: "var(--hoja-claro)", display: "inline-flex", alignItems: "center", justifyContent: "center",
+      fontSize: 20, boxShadow: "0 0 0 1.5px var(--linea)",
+    };
+
     return (
       <div>
         <h3 className="sm-sel-title">🏪 Elegí el Comercio</h3>
@@ -67,7 +75,14 @@ export default class SelectorComercios extends React.Component {
               onClick={() => habilitado && setValue(comercio)}
               disabled={!habilitado}
             >
-              {comercio.nombre}
+              <span style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0, color: "var(--tinta)", fontSize: 17, lineHeight: 1.2 }}>
+                {comercio.foto ? (
+                  <img src={comercio.foto} alt="" loading="lazy" style={circulo} />
+                ) : hayFotos ? (
+                  <span aria-hidden="true" style={circulo}>🏪</span>
+                ) : null}
+                {comercio.nombre}
+              </span>
               <span aria-hidden="true">›</span>
             </button>
           ))}
