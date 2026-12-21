@@ -17,9 +17,9 @@ const CSS_RUBROS = `
 .sm-rubros-link:hover { background: var(--hoja-claro); }
 .sm-rubros-flecha { font-size: 26px; line-height: 1; transition: transform .2s; }
 .sm-rubros-flecha--abierta { transform: rotate(90deg); }
-/* Promociones pegado debajo de "Ver Rubros", dentro de la misma tarjeta blanca */
+/* Promociones pegado arriba de "Ver Rubros", dentro de la misma tarjeta blanca */
 .sm-promos-junto:empty { display: none; }
-.sm-promos-junto { margin-top: 10px; }
+.sm-promos-junto { margin-bottom: 10px; }
 .sm-promos-junto > * { margin: 0 !important; padding: 0 !important; max-width: none !important; }
 `;
 
@@ -239,12 +239,12 @@ export default class SelectorOficios extends React.Component {
         {comercioId != null && filtro.trim() === "" && (
           <div className="sm-rubros-ver">
             <style>{CSS_RUBROS}</style>
+            {/* Botón de Promociones (lo pasa App.jsx), arriba de "Ver Rubros" para que la lista de rubros quede pegada a su botón */}
+            {this.props.debajoDeRubros && <div className="sm-promos-junto">{this.props.debajoDeRubros}</div>}
             <button type="button" className="sm-rubros-link" onClick={this.alternarRubros} aria-expanded={this.state.verRubros}>
               <span>📂 {this.state.verRubros ? "Ocultar Rubros" : "Ver Rubros"}</span>
               <span aria-hidden="true" className={`sm-rubros-flecha${this.state.verRubros ? " sm-rubros-flecha--abierta" : ""}`}>›</span>
             </button>
-            {/* Botón de Promociones (lo pasa App.jsx), justo debajo de "Ver Rubros" */}
-            {this.props.debajoDeRubros && <div className="sm-promos-junto">{this.props.debajoDeRubros}</div>}
             {this.state.verRubros && (
               this.state.cargandoRubros ? (
                 <p className="sm-status">Cargando rubros...</p>
