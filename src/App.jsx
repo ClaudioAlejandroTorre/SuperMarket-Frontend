@@ -11,7 +11,8 @@ import navidadImg from "./assets/navidad.png";
 const NAVIDAD = true;
 import Promos from "./Promos";
 import ComoComprar from "./ComoComprar";
-import Opi from "./Opi"; // Ajusta la ruta si está en otra carpeta, ej: './components/Opi'
+import Opi from "./Opi";
+import { Terminos, PieTerminos } from "./Terminos"; // Ajusta la ruta si está en otra carpeta, ej: './components/Opi'
 
 /*
   ESTILOS GLOBALES
@@ -743,7 +744,7 @@ export default class App extends React.Component {
     const guardado = leerGuardado();
     const estado = {
       comercio: null, value: "", otrabusqueda: false,
-      acceptedTerms: true, showTermsModal: false, mostrarOpi: false, mostrarPromos: false,
+      acceptedTerms: true, showTermsModal: false, mostrarTerminos: false, mostrarOpi: false, mostrarPromos: false,
       trabajadorId: null, carrito: {}, mostrarCarrito: false,
       pedidoPendiente: false, mostrarAvisoCambio: false, enviandoPedido: false,
       errorPedido: "",
@@ -868,7 +869,7 @@ export default class App extends React.Component {
   // Un paso "atrás" dentro de la tienda. Con ejecutar=false solo dice si hay un paso posible.
   pasoAtras = (ejecutar) => {
     const s = this.state;
-    const hay = s.mostrarCarrito || s.mostrarAvisoCambio || s.mostrarPromos || s.mostrarOpi || !!s.value || !!s.comercio;
+    const hay = s.mostrarTerminos || s.mostrarCarrito || s.mostrarAvisoCambio || s.mostrarPromos || s.mostrarOpi || !!s.value || !!s.comercio;
     if (!ejecutar || !hay) return hay;
     this.ejecutarPasoAtras();
     return true;
@@ -876,6 +877,7 @@ export default class App extends React.Component {
 
   ejecutarPasoAtras = () => {
     const s = this.state;
+    if (s.mostrarTerminos) return this.setState({ mostrarTerminos: false });
     if (s.mostrarCarrito) return this.setState({ mostrarCarrito: false });
     if (s.mostrarAvisoCambio) return this.setState({ mostrarAvisoCambio: false });
     if (s.mostrarPromos) return this.setState({ mostrarPromos: false });
@@ -1164,6 +1166,12 @@ export default class App extends React.Component {
               <span aria-hidden="true">📲</span>
               <span>Se abrirá WhatsApp con tu pedido escrito: <strong>no te olvides de enviarlo</strong>.</span>
             </p>
+            <p className="sm-tyc-acepto">
+              Al reservar aceptás los{" "}
+              <button className="sm-tyc-enlace" onClick={() => this.setState({ mostrarTerminos: true })}>
+                Términos y Condiciones
+              </button>
+            </p>
             <div className="sm-sheet-btns">
               <button
                 className="sm-cart-order"
@@ -1423,6 +1431,10 @@ renderTotalizadorGlobal = () => {
         ) : (
           <>
             {this.renderVista()}
+            <PieTerminos onAbrir={() => this.setState({ mostrarTerminos: true })} />
+            {this.state.mostrarTerminos && (
+              <Terminos onCerrar={() => this.setState({ mostrarTerminos: false })} />
+            )}
             {this.renderAvisoCambioComercio()}
             {this.renderAvisoSalir()}
           </>
