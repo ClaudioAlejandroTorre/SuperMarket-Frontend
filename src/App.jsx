@@ -216,8 +216,17 @@ button { -webkit-tap-highlight-color: transparent; }
   transition: background .15s, color .15s;
 }
 .sm-back:hover { background: var(--hoja); color: #fff; }
-.sm-back--verde { background: var(--hoja); color: #fff; border-color: var(--hoja); }
-.sm-back--verde:hover { background: var(--hoja-oscuro); border-color: var(--hoja-oscuro); color: #fff; }
+/* "Seguir comprando": mismo tamaño que "Revisar y pedir" y "Ver Rubros", en verde */
+.sm-seguir-caja { max-width: 1120px; margin: 0 auto; padding: 12px 16px 0; }
+.sm-seguir {
+  display: flex; align-items: center; justify-content: flex-start; gap: 10px;
+  width: 100%; cursor: pointer; text-align: left;
+  background: var(--hoja); color: #fff; border: 1.5px solid var(--hoja); border-radius: 14px;
+  padding: 14px 18px; font-family: var(--display); font-weight: 800; font-size: 20px; line-height: 1.1;
+  transition: background .15s;
+}
+.sm-seguir:hover { background: var(--hoja-oscuro); border-color: var(--hoja-oscuro); }
+@media (max-width: 380px) { .sm-seguir { font-size: 17px; padding: 14px 12px; } }
 
 /* ---------- Buscador (SelectorOficios) ---------- */
 .sm-sel-title {
@@ -1284,11 +1293,13 @@ renderTotalizadorGlobal = () => {
         <div className="sm-page">
           <div className="sm-topbar">
             <div className="sm-topbar-in">
-              <button className="sm-back sm-back--verde" onClick={() => this.setState({ value: "", filtroProducto: "", otrabusqueda: true })}>
-                ⬅ Seguir con otro Producto
-              </button>
               <span className="sm-brand">{this.state.comercio?.nombre || "Puerto Store"}</span>
             </div>
+          </div>
+          <div className="sm-seguir-caja">
+            <button className="sm-seguir" onClick={() => this.setState({ value: "", filtroProducto: "", otrabusqueda: true })}>
+              ⬅ Seguir comprando
+            </button>
           </div>
 
           <Appi

@@ -294,11 +294,10 @@ export default class SelectorOficios extends React.Component {
               <div className="sm-busq-head">
                 <button
                   type="button"
-                  className="sm-back"
-                  style={{ alignSelf: "flex-start" }}
+                  className="sm-seguir"
                   onClick={this.limpiarBusqueda}
                 >
-                  ⬅ Buscar otro producto
+                  ⬅ Seguir comprando
                 </button>
               </div>
               <div className="sm-grid sm-grid--busq">
