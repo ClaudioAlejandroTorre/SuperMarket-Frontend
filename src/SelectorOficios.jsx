@@ -217,21 +217,6 @@ export default class SelectorOficios extends React.Component {
 
     return (
       <div>
-        {/* La instrucción se ve solo con el buscador vacío; al escribir desaparece y los resultados suben */}
-        {filtro.trim() === "" && (
-          <h3
-            className="sm-sel-title"
-            style={{
-              // Letras más altas pero no más anchas: entra en una línea y acompaña a Rubros y Promociones
-              fontSize: "clamp(15px, 4.8vw, 22px)", fontWeight: 800, color: "var(--tomate)", letterSpacing: "-0.02em",
-              transform: "scaleY(1.3)", transformOrigin: "left center", margin: "8px 0 20px",
-              whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
-            }}
-          >
-            📌 Escribí el Producto que buscás
-          </h3>
-        )}
-
         <div className="sm-input-wrap">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="7" />
@@ -240,8 +225,8 @@ export default class SelectorOficios extends React.Component {
           <input
             type="text"
             ref={this.inputRef}
-            className="sm-input"
-            placeholder="Tipeá sus primeras letras"
+            className="sm-input sm-input--buscar"
+            placeholder="Escribí el producto que buscás"
             value={filtro}
             onChange={this.handleFiltro}
             onKeyDown={this.alPresionarTecla}
@@ -276,9 +261,9 @@ export default class SelectorOficios extends React.Component {
                       onClick={() => habilitado && setValue(r.titulo, "")}
                       disabled={!habilitado}
                     >
-                      <span style={{ textAlign: "left", color: "var(--tinta)", fontSize: 17 }}>
+                      <span style={{ textAlign: "left", color: "var(--tomate)", fontSize: 19, fontWeight: 700 }}>
                         {r.titulo}
-                        <small style={{ display: "block", fontSize: 12, fontWeight: 500, opacity: 0.7, marginTop: 2 }}>
+                        <small style={{ display: "block", fontSize: 12, fontWeight: 500, color: "var(--apagado)", marginTop: 2 }}>
                           {r.cantidad} {r.cantidad === 1 ? "producto" : "productos"}
                         </small>
                       </span>

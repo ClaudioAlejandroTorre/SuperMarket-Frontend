@@ -233,6 +233,8 @@ button { -webkit-tap-highlight-color: transparent; }
   transition: border-color .15s, background .15s;
 }
 .sm-input::placeholder { color: #8a9a90; }
+/* Buscador del comercio: la indicación se lee en rojo dentro del campo (desaparece al escribir) */
+.sm-input--buscar::placeholder { color: var(--tomate); font-weight: 700; opacity: 1; }
 .sm-input:focus { outline: none; border-color: var(--hoja); background: #fff; box-shadow: 0 0 0 4px rgba(15,91,52,.12); }
 .sm-input--plain { padding-left: 14px; }
 
@@ -277,12 +279,12 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 .sm-comercio-actual strong { color: var(--hoja-oscuro); font-family: var(--display); font-size: clamp(25px, 6.8vw, 30px); line-height: 1.1; }
 .sm-comercio-cambiar {
-  background: var(--blanco); color: var(--hoja-oscuro);
+  background: var(--hoja); color: #fff;
   border: 1.5px solid var(--hoja); border-radius: 999px;
   padding: 6px 14px; font-weight: 700; font-size: 13px; cursor: pointer;
   transition: background .15s, color .15s;
 }
-.sm-comercio-cambiar:hover { background: var(--hoja); color: #fff; }
+.sm-comercio-cambiar:hover { background: var(--hoja-oscuro); border-color: var(--hoja-oscuro); color: #fff; }
 .sm-comercio-btns { display: flex; gap: 8px; flex: none; }
 .sm-comercio-info { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .sm-comercio-titulo { display: flex; align-items: center; gap: 10px; min-width: 0; }
