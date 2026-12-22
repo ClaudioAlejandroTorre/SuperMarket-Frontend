@@ -216,6 +216,8 @@ button { -webkit-tap-highlight-color: transparent; }
   transition: background .15s, color .15s;
 }
 .sm-back:hover { background: var(--hoja); color: #fff; }
+.sm-back--verde { background: var(--hoja); color: #fff; border-color: var(--hoja); }
+.sm-back--verde:hover { background: var(--hoja-oscuro); border-color: var(--hoja-oscuro); color: #fff; }
 
 /* ---------- Buscador (SelectorOficios) ---------- */
 .sm-sel-title {
@@ -439,7 +441,7 @@ button { -webkit-tap-highlight-color: transparent; }
   bottom: calc(12px + env(safe-area-inset-bottom));
   width: calc(100% - 24px); max-width: 720px;
   background: var(--hoja-oscuro); color: #fff;
-  border-radius: 18px; padding: 12px 12px 12px 18px;
+  border-radius: 18px; padding: 6px;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   box-shadow: 0 18px 40px -10px rgba(0,0,0,.45);
   animation: sm-subir .3s cubic-bezier(.2,.8,.2,1) both;
@@ -462,7 +464,7 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 .sm-cart-clear:hover { background: rgba(232,68,46,.9); }
 @media (max-width: 380px) {
-  .sm-cart { padding-left: 14px; }
+  .sm-cart { padding: 6px; }
   .sm-cart-order { padding: 12px 12px; }
   .sm-cart-clear { padding: 12px 10px; }
 }
@@ -470,21 +472,28 @@ button { -webkit-tap-highlight-color: transparent; }
 .sm-cart-view {
   background: #ffd43b;
   border: 0;
-  border-radius: 12px;
-  padding: 12px 18px;
-  text-align: center;
+  border-radius: 14px;
+  padding: 14px 18px;
+  text-align: left;
   color: #093b22;
   cursor: pointer;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--display); font-weight: 800; font-size: 20px; line-height: 1.1;
   min-width: 0;
   flex: 1;
   transition: background .15s;
 }
 
 .sm-cart-ver { color: var(--tomate-oscuro); }
+.sm-cart-izq { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: #093b22; }
+.sm-cart-izq svg { width: 26px; height: 26px; flex: none; color: #093b22; }
+.sm-cart-cant { background: #093b22; color: #ffd43b; border-radius: 999px; min-width: 22px; height: 22px; padding: 0 6px; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; }
+.sm-cart-accion { white-space: nowrap; color: #093b22; }
+@media (max-width: 380px) { .sm-cart-view { font-size: 17px; padding: 14px 12px; } .sm-cart-izq svg { width: 22px; height: 22px; } }
 .sm-tyc-inicio { text-align: center; font-size: 13px; margin: 10px 0 0; }
 .sm-tyc-inicio .sm-tyc-enlace { background: none; border: 0; padding: 0; color: var(--hoja); text-decoration: underline; font: inherit; cursor: pointer; }
 
@@ -1205,12 +1214,15 @@ renderTotalizadorGlobal = () => {
           onClick={() => this.setState({ mostrarCarrito: true, errorPedido: "" })}
           aria-label="Revisar y pedir"
         >
-          <span className="sm-cart-count">
-            🛒 {cantidad} {cantidad === 1 ? "artículo" : "artículos"} · $ {total.toLocaleString("es-AR")}
+          <span className="sm-cart-izq">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="6" cy="19" r="2" /><circle cx="17" cy="19" r="2" />
+              <path d="M17 17H6V3H4" /><path d="M6 5l14 1-1 7H6" />
+            </svg>
+            <span className="sm-cart-cant">{cantidad}</span>
+            <span>$ {total.toLocaleString("es-AR")}</span>
           </span>
-          <span className="sm-cart-total sm-cart-ver">
-            Revisar y pedir ›
-          </span>
+          <span className="sm-cart-accion">Revisar y pedir ›</span>
         </button>
       </div>
 
@@ -1272,7 +1284,7 @@ renderTotalizadorGlobal = () => {
         <div className="sm-page">
           <div className="sm-topbar">
             <div className="sm-topbar-in">
-              <button className="sm-back" onClick={() => this.setState({ value: "", filtroProducto: "", otrabusqueda: true })}>
+              <button className="sm-back sm-back--verde" onClick={() => this.setState({ value: "", filtroProducto: "", otrabusqueda: true })}>
                 ⬅ Seguir con otro Producto
               </button>
               <span className="sm-brand">{this.state.comercio?.nombre || "Puerto Store"}</span>
