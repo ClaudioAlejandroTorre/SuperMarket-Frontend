@@ -747,6 +747,7 @@ export default class App extends React.Component {
       errorPedido: "",
       filtroProducto: "",
       mostrarComoComprar: !comoComprarYaVisto(),
+      volverAlSeguir: false, // al elegir "Seguir", volver a la pantalla anterior
       mostrarSalir: false,   // aviso "¿Querés salir de Puerto Store?"
       salirFallo: false,     // el navegador no dejó salir solo: se pide cerrar la pestaña
     };
@@ -853,8 +854,26 @@ export default class App extends React.Component {
   alVolverAtras = (e) => {
     if (this.saliendo || window.location.hash === "#propietario") return;
     this.idxAtras = e && e.state && typeof e.state.smIdx === "number" ? e.state.smIdx : 0;
+    if (this.state.mostrarSalir) return this.setState({ mostrarSalir: false, salirFallo: false });
+    if (this.idxAtras === 0) {
+      // No quedan reservas: el próximo "atrás" saldría de la tienda sin avisar.
+      // Por eso se pregunta ahora; si el cliente elige seguir, recién ahí se vuelve a la pantalla anterior.
+      return this.setState({ mostrarSalir: true, salirFallo: false, volverAlSeguir: this.pasoAtras(false) });
+    }
+    if (!this.pasoAtras(true)) this.setState({ mostrarSalir: true, salirFallo: false, volverAlSeguir: false });
+  };
+
+  // Un paso "atrás" dentro de la tienda. Con ejecutar=false solo dice si hay un paso posible.
+  pasoAtras = (ejecutar) => {
     const s = this.state;
-    if (s.mostrarSalir) return this.setState({ mostrarSalir: false, salirFallo: false });
+    const hay = s.mostrarCarrito || s.mostrarAvisoCambio || s.mostrarPromos || s.mostrarOpi || !!s.value || !!s.comercio;
+    if (!ejecutar || !hay) return hay;
+    this.ejecutarPasoAtras();
+    return true;
+  };
+
+  ejecutarPasoAtras = () => {
+    const s = this.state;
     if (s.mostrarCarrito) return this.setState({ mostrarCarrito: false });
     if (s.mostrarAvisoCambio) return this.setState({ mostrarAvisoCambio: false });
     if (s.mostrarPromos) return this.setState({ mostrarPromos: false });
@@ -867,7 +886,6 @@ export default class App extends React.Component {
       if (Object.keys(s.carrito).length > 0) return this.setState({ mostrarAvisoCambio: true });
       return this.setState({ comercio: null, value: "", mostrarPromos: false });
     }
-    this.setState({ mostrarSalir: true, salirFallo: false });
   };
 
   salirDeLaTienda = () => {
@@ -898,7 +916,12 @@ export default class App extends React.Component {
   renderAvisoSalir = () => {
     if (!this.state.mostrarSalir) return null;
     const { cantidad } = this.obtenerResumenCarrito();
-    const quedarse = () => this.setState({ mostrarSalir: false, salirFallo: false });
+    const quedarse = () => {
+      const volver = this.state.volverAlSeguir && !this.state.salirFallo;
+      this.setState({ mostrarSalir: false, salirFallo: false, volverAlSeguir: false }, () => {
+        if (volver) this.ejecutarPasoAtras();
+      });
+    };
     return (
       <div className="sm-sheet-overlay" onClick={quedarse}>
         <div className="sm-sheet" role="alertdialog" aria-modal="true" aria-label="Salir de Puerto Store" onClick={(e) => e.stopPropagation()}>
