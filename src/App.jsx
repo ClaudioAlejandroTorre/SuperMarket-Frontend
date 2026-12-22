@@ -41,6 +41,8 @@ const GLOBAL_CSS = `
 
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--papel); }
+/* Evita que al deslizar el dedo hacia abajo el celular recargue la página y se pierda lo que el cliente estaba haciendo */
+html, body { overscroll-behavior-y: contain; }
 body {
   color: var(--tinta);
   font-family: var(--texto);
@@ -745,6 +747,8 @@ export default class App extends React.Component {
       errorPedido: "",
       filtroProducto: "",
       mostrarComoComprar: !comoComprarYaVisto(),
+      mostrarSalir: false,   // aviso "¿Querés salir de Puerto Store?"
+      salirFallo: false,     // el navegador no dejó salir solo: se pide cerrar la pestaña
     };
     // Solo se recupera si había productos en el carrito; si no, la tienda arranca eligiendo comercio
     const carritoGuardado = guardado && guardado.carrito && typeof guardado.carrito === "object" ? guardado.carrito : {};
@@ -826,6 +830,91 @@ export default class App extends React.Component {
     });
 
   cancelarCambioComercio = () => this.setState({ mostrarAvisoCambio: false });
+
+  // ---- Botón / gesto "atrás" del celular ----
+  // Se agrega una entrada extra al historial: así "atrás" no saca de la tienda, sino que vuelve
+  // a la pantalla anterior dentro de ella. En la pantalla de inicio se pregunta antes de salir.
+  selectorRef = React.createRef(); // buscador del comercio (SelectorOficios)
+
+  armarAtras = () => {
+    try { window.history.pushState({ smGuardia: true }, "", window.location.href); } catch (e) { /* sin historial */ }
+  };
+
+  alVolverAtras = () => {
+    if (this.saliendo || window.location.hash === "#propietario") return;
+    this.armarAtras(); // se vuelve a poner la entrada extra para el próximo "atrás"
+    const s = this.state;
+    if (s.mostrarSalir) return this.setState({ mostrarSalir: false, salirFallo: false });
+    if (s.mostrarCarrito) return this.setState({ mostrarCarrito: false });
+    if (s.mostrarAvisoCambio) return this.setState({ mostrarAvisoCambio: false });
+    if (s.mostrarPromos) return this.setState({ mostrarPromos: false });
+    if (s.mostrarOpi) return this.setState({ mostrarOpi: false });
+    if (s.value) return this.setState({ value: "", filtroProducto: "", otrabusqueda: true });
+    // En el buscador del comercio: "atrás" borra la búsqueda escrita o cierra la lista de rubros
+    if (s.comercio && this.selectorRef.current && this.selectorRef.current.manejarAtras()) return;
+    if (s.comercio) {
+      // Volver a la lista de comercios vacía el carrito: si tiene productos, se avisa antes
+      if (Object.keys(s.carrito).length > 0) return this.setState({ mostrarAvisoCambio: true });
+      return this.setState({ comercio: null, value: "", mostrarPromos: false });
+    }
+    this.setState({ mostrarSalir: true, salirFallo: false });
+  };
+
+  salirDeLaTienda = () => {
+    this.saliendo = true;
+    window.removeEventListener("popstate", this.alVolverAtras);
+    try { window.history.go(-2); } catch (e) { /* sin historial */ }
+    // Si no había una página anterior (por ejemplo, se abrió desde un link de WhatsApp), se intenta cerrar
+    setTimeout(() => {
+      if (document.visibilityState === "hidden") return;
+      try { window.close(); } catch (e) { /* el navegador no lo permite */ }
+      setTimeout(() => {
+        if (document.visibilityState === "hidden") return;
+        this.saliendo = false;
+        window.addEventListener("popstate", this.alVolverAtras);
+        this.armarAtras();
+        this.setState({ salirFallo: true });
+      }, 300);
+    }, 600);
+  };
+
+  avisarAntesDeCerrar = (e) => {
+    // Al cerrar o recargar la pestaña con productos en el carrito, el navegador pregunta antes
+    if (this.saliendo || Object.keys(this.state.carrito).length === 0) return;
+    e.preventDefault();
+    e.returnValue = "";
+  };
+
+  renderAvisoSalir = () => {
+    if (!this.state.mostrarSalir) return null;
+    const { cantidad } = this.obtenerResumenCarrito();
+    const quedarse = () => this.setState({ mostrarSalir: false, salirFallo: false });
+    return (
+      <div className="sm-sheet-overlay" onClick={quedarse}>
+        <div className="sm-sheet" role="alertdialog" aria-modal="true" aria-label="Salir de Puerto Store" onClick={(e) => e.stopPropagation()}>
+          <div className="sm-sheet-head">
+            <h2 className="sm-sheet-title">{this.state.salirFallo ? "Cerrá la pestaña" : "¿Salir de Puerto Store?"}</h2>
+            <button className="sm-sheet-close" onClick={quedarse} aria-label="Cerrar">✕</button>
+          </div>
+          <p className="sm-aviso-texto">
+            {this.state.salirFallo
+              ? "Tu navegador no deja salir desde acá. Para salir, cerrá esta pestaña."
+              : cantidad > 0
+                ? `Tenés ${cantidad} ${cantidad === 1 ? "producto" : "productos"} en el carrito. Si salís, queda guardado unas horas por si volvés.`
+                : "Si salís, vas a dejar la tienda."}
+          </p>
+          <div className="sm-aviso-btns">
+            <div className="sm-sheet-btns">
+              <button className="sm-cart-order" onClick={quedarse}>Seguir en Puerto Store</button>
+              {!this.state.salirFallo && (
+                <button className="sm-sheet-clear" onClick={this.salirDeLaTienda}>Salir</button>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   renderAvisoCambioComercio = () => {
     if (!this.state.mostrarAvisoCambio) return null;
@@ -956,6 +1045,7 @@ export default class App extends React.Component {
       });
       // Se guarda ya mismo: en el celular la página se reemplaza por WhatsApp
       escribirGuardado({ comercio: null, carrito: {}, pedidoPendiente: false });
+      if (!ventana || ventana.closed) this.saliendo = true; // se sale a WhatsApp a propósito: sin avisos
       if (ventana && !ventana.closed) ventana.location.href = urlWa;
       else window.location.href = urlWa;
     } catch (err) {
@@ -1220,6 +1310,7 @@ renderTotalizadorGlobal = () => {
                 </div>
               </div>
               <SelectorOficios
+                ref={this.selectorRef}
                 comercioId={this.state.comercio?.id}
                 value={this.state.value} setValue={(val, filtro) => this.setState({ value: val, filtroProducto: filtro || "" })}
                 habilitado={true} otrabusqueda={this.state.otrabusqueda}
@@ -1251,6 +1342,11 @@ renderTotalizadorGlobal = () => {
   // Panel del comercio: se abre con  https://TU-WEB/#propietario
   componentDidMount() {
     window.addEventListener("hashchange", this.alCambiarHash);
+    window.addEventListener("popstate", this.alVolverAtras);
+    window.addEventListener("beforeunload", this.avisarAntesDeCerrar);
+    // Al volver de WhatsApp con el botón atrás del celular, la página puede quedar restaurada: se reactiva todo
+    window.addEventListener("pageshow", this.alMostrarPagina);
+    this.armarAtras();
     // Se anota que ya se mostró: en esta visita se sigue viendo, desde la próxima ya no
     if (this.state.mostrarComoComprar) {
       try { localStorage.setItem(CLAVE_COMO_COMPRAR, "1"); } catch (e) { /* sin almacenamiento */ }
@@ -1266,7 +1362,14 @@ renderTotalizadorGlobal = () => {
 
   componentWillUnmount() {
     window.removeEventListener("hashchange", this.alCambiarHash);
+    window.removeEventListener("popstate", this.alVolverAtras);
+    window.removeEventListener("beforeunload", this.avisarAntesDeCerrar);
+    window.removeEventListener("pageshow", this.alMostrarPagina);
   }
+
+  alMostrarPagina = (e) => {
+    if (e.persisted) this.saliendo = false;
+  };
 
   alCambiarHash = () => this.forceUpdate();
 
@@ -1281,6 +1384,7 @@ renderTotalizadorGlobal = () => {
           <>
             {this.renderVista()}
             {this.renderAvisoCambioComercio()}
+            {this.renderAvisoSalir()}
           </>
         )}
       </>

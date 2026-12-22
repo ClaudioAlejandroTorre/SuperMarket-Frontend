@@ -197,6 +197,20 @@ export default class SelectorOficios extends React.Component {
     );
   };
 
+  // Botón / gesto "atrás" del celular (lo llama App.jsx). Devuelve true si lo resolvió acá:
+  // primero borra la búsqueda escrita; si no había, cierra la lista de rubros abierta.
+  manejarAtras = () => {
+    if (this.state.filtro.trim() !== "") {
+      this.limpiarBusqueda();
+      return true;
+    }
+    if (this.state.verRubros) {
+      this.setState({ verRubros: false });
+      return true;
+    }
+    return false;
+  };
+
   render() {
     const { oficiosFiltrados, detalles, filtro, cargando, productos } = this.state;
     const { value, setValue, habilitado, comercioId } = this.props;
