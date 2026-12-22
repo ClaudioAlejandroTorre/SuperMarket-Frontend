@@ -222,6 +222,8 @@ button { -webkit-tap-highlight-color: transparent; }
   padding: 12px 20px; font-size: 16px;
 }
 .sm-back--verde:hover { background: var(--hoja-oscuro); border-color: var(--hoja-oscuro); color: #fff; }
+/* En los resultados de búsqueda queda del tamaño original, para que el teclado no tape los productos */
+.sm-busq-head .sm-back--verde { padding: 9px 16px; font-size: 14px; }
 
 /* ---------- Buscador (SelectorOficios) ---------- */
 .sm-sel-title {
