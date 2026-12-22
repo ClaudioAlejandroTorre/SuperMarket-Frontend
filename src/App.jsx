@@ -485,6 +485,8 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 
 .sm-cart-ver { color: var(--tomate-oscuro); }
+.sm-tyc-inicio { text-align: center; font-size: 13px; margin: 10px 0 0; }
+.sm-tyc-inicio .sm-tyc-enlace { background: none; border: 0; padding: 0; color: var(--hoja); text-decoration: underline; font: inherit; cursor: pointer; }
 
 .sm-cart-view:hover {
   background: #ffe477;
@@ -1107,7 +1109,7 @@ export default class App extends React.Component {
           onClick={(e) => e.stopPropagation()}
         >
           <div className="sm-sheet-head">
-            <h2 className="sm-sheet-title">Tu carrito</h2>
+            <h2 className="sm-sheet-title">Tu pedido</h2>
             <button className="sm-sheet-close" onClick={cerrar} aria-label="Cerrar">✕</button>
           </div>
 
@@ -1178,7 +1180,7 @@ export default class App extends React.Component {
                 onClick={this.pedirPorWhatsapp}
                 disabled={this.state.enviandoPedido}
               >
-                {this.state.enviandoPedido ? "Preparando pedido..." : "💬 Pedir por WhatsApp"}
+                {this.state.enviandoPedido ? "Preparando pedido..." : "💬 Enviar pedido por WhatsApp"}
               </button>
               <button className="sm-sheet-clear" onClick={this.vaciarCarrito}>
                 Vaciar
@@ -1201,14 +1203,13 @@ renderTotalizadorGlobal = () => {
         <button
           className="sm-cart-view"
           onClick={() => this.setState({ mostrarCarrito: true, errorPedido: "" })}
-          aria-label="Ver carrito"
+          aria-label="Revisar y pedir"
         >
           <span className="sm-cart-count">
-            🛒 {cantidad} {cantidad === 1 ? "artículo" : "artículos"} ·{" "}
-            <span className="sm-cart-ver">VER CARRITO</span>
+            🛒 {cantidad} {cantidad === 1 ? "artículo" : "artículos"} · $ {total.toLocaleString("es-AR")}
           </span>
-          <span className="sm-cart-total">
-            $ {total.toLocaleString("es-AR")}
+          <span className="sm-cart-total sm-cart-ver">
+            Revisar y pedir ›
           </span>
         </button>
       </div>
@@ -1322,6 +1323,11 @@ renderTotalizadorGlobal = () => {
                 <span aria-hidden="true">💵</span>
                 <span>El pago se realiza personalmente en el comercio, al retirar tu pedido.</span>
               </p>
+              <p className="sm-tyc-inicio">
+                <button className="sm-tyc-enlace" onClick={() => this.setState({ mostrarTerminos: true })}>
+                  Términos y Condiciones
+                </button>
+              </p>
             </>
           ) : (
             <>
@@ -1431,7 +1437,7 @@ renderTotalizadorGlobal = () => {
         ) : (
           <>
             {this.renderVista()}
-            <PieTerminos onAbrir={() => this.setState({ mostrarTerminos: true })} />
+            {this.state.comercio && <PieTerminos onAbrir={() => this.setState({ mostrarTerminos: true })} />}
             {this.state.mostrarTerminos && (
               <Terminos onCerrar={() => this.setState({ mostrarTerminos: false })} />
             )}
