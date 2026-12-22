@@ -1432,6 +1432,10 @@ renderTotalizadorGlobal = () => {
   }
 
   componentDidUpdate(prev, prevState) {
+    // Al volver de la pantalla de un producto o rubro ("Seguir con otro Producto"), la página arranca desde arriba
+    if (prevState.value && !this.state.value) {
+      try { window.scrollTo(0, 0); } catch (e) { /* sin scroll */ }
+    }
     const s = this.state;
     if (s.comercio !== prevState.comercio || s.carrito !== prevState.carrito || s.pedidoPendiente !== prevState.pedidoPendiente) {
       escribirGuardado({ comercio: s.comercio, carrito: s.carrito, pedidoPendiente: s.pedidoPendiente });

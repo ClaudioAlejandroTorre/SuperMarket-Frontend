@@ -154,6 +154,17 @@ export default class SelectorOficios extends React.Component {
     }, 200);
   };
 
+  // Al tocar el buscador, se sube el campo hasta arriba de la pantalla:
+  // así los resultados aparecen debajo, a la vista, y el teclado no los tapa.
+  alEnfocarBuscador = () => {
+    setTimeout(() => {
+      const input = this.inputRef.current;
+      if (!input || document.activeElement !== input) return;
+      const y = input.getBoundingClientRect().top + window.scrollY - 12;
+      window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+    }, 350);
+  };
+
   // Tecla de búsqueda / Enter del teclado: se cierra el teclado para ver los productos
   alPresionarTecla = (e) => {
     if (e.key === "Enter") {
@@ -230,6 +241,7 @@ export default class SelectorOficios extends React.Component {
             value={filtro}
             onChange={this.handleFiltro}
             onKeyDown={this.alPresionarTecla}
+            onFocus={this.alEnfocarBuscador}
             enterKeyHint="search"
           />
           {/* ✕ para borrar la búsqueda y volver al buscador vacío */}
@@ -287,7 +299,8 @@ export default class SelectorOficios extends React.Component {
           </div>
         )}
 
-        {cargando && <p className="sm-status">Buscando...</p>}
+        {/* "Buscando..." solo si todavía no hay resultados: mientras se tipea, los anteriores quedan a la vista (sin parpadeo) */}
+        {cargando && productos.length === 0 && <p className="sm-status">Buscando...</p>}
 
         {comercioId == null && !cargando && filtro.trim() !== "" && oficiosFiltrados.length === 0 && (
           <p className="sm-status sm-status--muted">
@@ -295,7 +308,7 @@ export default class SelectorOficios extends React.Component {
           </p>
         )}
 
-        {comercioId != null && !cargando && filtro.trim() !== "" && (
+        {comercioId != null && filtro.trim() !== "" && (!cargando || productos.length > 0) && (
           productos.length === 0 ? (
             <p className="sm-status sm-status--muted">
               (No encontramos productos que coincidan con "{filtro.trim().toUpperCase()}")
