@@ -232,6 +232,17 @@ export default class SelectorOficios extends React.Component {
             onKeyDown={this.alPresionarTecla}
             enterKeyHint="search"
           />
+          {/* ✕ para borrar la búsqueda y volver al buscador vacío */}
+          {filtro !== "" && (
+            <button
+              type="button"
+              className="sm-input-borrar"
+              onClick={this.limpiarBusqueda}
+              aria-label="Borrar búsqueda"
+            >
+              ✕
+            </button>
+          )}
         </div>
 
         {/* Link "Ver Rubros": solo con el buscador vacío */}
@@ -291,16 +302,6 @@ export default class SelectorOficios extends React.Component {
             </p>
           ) : (
             <>
-              <div className="sm-busq-head">
-                <button
-                  type="button"
-                  className="sm-back sm-back--verde"
-                  style={{ alignSelf: "flex-start" }}
-                  onClick={this.limpiarBusqueda}
-                >
-                  ⬅ Buscar otro producto
-                </button>
-              </div>
               <div className="sm-grid sm-grid--busq">
                 {productos.map((item) => (
                   <ProductoCard

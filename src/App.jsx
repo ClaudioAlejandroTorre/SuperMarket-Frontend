@@ -231,6 +231,14 @@ button { -webkit-tap-highlight-color: transparent; }
   letter-spacing: -0.01em; margin: 0 0 14px; color: var(--hoja-oscuro);
 }
 .sm-input-wrap { position: relative; margin-bottom: 12px; }
+.sm-input-wrap .sm-input--buscar:not(:placeholder-shown) { padding-right: 48px; }
+.sm-input-borrar {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  width: 36px; height: 36px; border: 0; border-radius: 50%;
+  background: var(--hoja); color: #fff; font-size: 16px; font-weight: 700; line-height: 1;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.sm-input-borrar:hover { background: var(--hoja-oscuro); }
 .sm-input-wrap svg {
   position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
   width: 20px; height: 20px; color: var(--apagado); pointer-events: none;
@@ -320,7 +328,7 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 .sm-list-count { color: var(--apagado); font-size: 14px; font-weight: 600; white-space: nowrap; }
 /* ---------- Resultados del buscador (tarjetas directas) ---------- */
-.sm-busq-head { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 2px; }
+.sm-busq-head { display: flex; flex-direction: column; gap: 8px; margin: 0 0 10px; }
 .sm-rubros-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--apagado); }
 .sm-rubro-chip {
   background: var(--hoja-claro); color: var(--hoja-oscuro); border: 1.5px solid var(--hoja);
