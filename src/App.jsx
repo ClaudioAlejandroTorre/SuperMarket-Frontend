@@ -836,13 +836,23 @@ export default class App extends React.Component {
   // a la pantalla anterior dentro de ella. En la pantalla de inicio se pregunta antes de salir.
   selectorRef = React.createRef(); // buscador del comercio (SelectorOficios)
 
-  armarAtras = () => {
-    try { window.history.pushState({ smGuardia: true }, "", window.location.href); } catch (e) { /* sin historial */ }
+  // Chrome (y otros) ignoran las entradas de historial que una página agrega sin que el cliente
+  // haya tocado la pantalla. Por eso las entradas de reserva se agregan de a una, en cada toque,
+  // hasta tener 3: así el cliente puede ir "atrás" varias veces seguidas sin salir de la tienda.
+  idxAtras = 0;
+
+  reponerAtras = () => {
+    if (this.saliendo || window.location.hash === "#propietario") return;
+    if (this.idxAtras >= 3) return;
+    try {
+      this.idxAtras += 1;
+      window.history.pushState({ smIdx: this.idxAtras }, "", window.location.href);
+    } catch (e) { /* sin historial */ }
   };
 
-  alVolverAtras = () => {
+  alVolverAtras = (e) => {
     if (this.saliendo || window.location.hash === "#propietario") return;
-    this.armarAtras(); // se vuelve a poner la entrada extra para el próximo "atrás"
+    this.idxAtras = e && e.state && typeof e.state.smIdx === "number" ? e.state.smIdx : 0;
     const s = this.state;
     if (s.mostrarSalir) return this.setState({ mostrarSalir: false, salirFallo: false });
     if (s.mostrarCarrito) return this.setState({ mostrarCarrito: false });
@@ -863,7 +873,8 @@ export default class App extends React.Component {
   salirDeLaTienda = () => {
     this.saliendo = true;
     window.removeEventListener("popstate", this.alVolverAtras);
-    try { window.history.go(-2); } catch (e) { /* sin historial */ }
+    // Se saltean las entradas de reserva y la de la tienda: se vuelve a la página anterior
+    try { window.history.go(-(this.idxAtras + 1)); } catch (e) { /* sin historial */ }
     // Si no había una página anterior (por ejemplo, se abrió desde un link de WhatsApp), se intenta cerrar
     setTimeout(() => {
       if (document.visibilityState === "hidden") return;
@@ -872,7 +883,6 @@ export default class App extends React.Component {
         if (document.visibilityState === "hidden") return;
         this.saliendo = false;
         window.addEventListener("popstate", this.alVolverAtras);
-        this.armarAtras();
         this.setState({ salirFallo: true });
       }, 300);
     }, 600);
@@ -1346,7 +1356,10 @@ renderTotalizadorGlobal = () => {
     window.addEventListener("beforeunload", this.avisarAntesDeCerrar);
     // Al volver de WhatsApp con el botón atrás del celular, la página puede quedar restaurada: se reactiva todo
     window.addEventListener("pageshow", this.alMostrarPagina);
-    this.armarAtras();
+    // La entrada de la tienda se marca como la número 0; las de reserva se agregan al tocar la pantalla
+    try { window.history.replaceState({ ...(window.history.state || {}), smIdx: 0 }, "", window.location.href); } catch (e) { /* sin historial */ }
+    window.addEventListener("pointerup", this.reponerAtras, true);
+    window.addEventListener("keydown", this.reponerAtras, true);
     // Se anota que ya se mostró: en esta visita se sigue viendo, desde la próxima ya no
     if (this.state.mostrarComoComprar) {
       try { localStorage.setItem(CLAVE_COMO_COMPRAR, "1"); } catch (e) { /* sin almacenamiento */ }
@@ -1365,6 +1378,8 @@ renderTotalizadorGlobal = () => {
     window.removeEventListener("popstate", this.alVolverAtras);
     window.removeEventListener("beforeunload", this.avisarAntesDeCerrar);
     window.removeEventListener("pageshow", this.alMostrarPagina);
+    window.removeEventListener("pointerup", this.reponerAtras, true);
+    window.removeEventListener("keydown", this.reponerAtras, true);
   }
 
   alMostrarPagina = (e) => {
