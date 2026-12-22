@@ -66,21 +66,7 @@ export default class SelectorOficios extends React.Component {
     };
   }
 
-  componentDidMount() {
-    // Si el cliente desliza el dedo para mirar los resultados, se cierra el teclado
-    window.addEventListener("touchmove", this.cerrarTecladoAlDeslizar, { passive: true });
-  }
-
-  cerrarTecladoAlDeslizar = (e) => {
-    const input = this.inputRef.current;
-    if (!input || document.activeElement !== input) return;
-    if (this.state.filtro.trim() === "" || this.state.productos.length === 0) return;
-    if (e.target === input) return;
-    input.blur();
-  };
-
   componentWillUnmount() {
-    window.removeEventListener("touchmove", this.cerrarTecladoAlDeslizar);
     if (this.timerBusqueda) clearTimeout(this.timerBusqueda);
     if (this.timerTeclado) clearTimeout(this.timerTeclado);
     if (this.controladorFetch) this.controladorFetch.abort();
