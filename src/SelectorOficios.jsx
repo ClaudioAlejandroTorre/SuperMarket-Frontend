@@ -80,8 +80,19 @@ export default class SelectorOficios extends React.Component {
     const espera = Math.max(0, PAUSA_MS - (Date.now() - this.ultimaTecla));
     this.timerTeclado = setTimeout(() => {
       const input = this.inputRef.current;
-      if (input && document.activeElement === input && this.state.productos.length > 0) input.blur();
+      if (input && document.activeElement === input && this.state.productos.length > 0) {
+        input.blur();
+        this.mostrarResultados();
+      }
     }, espera);
+  };
+
+  // Cuando el cliente terminó de escribir y hay productos, se pasan a la pantalla de resultados
+  // (igual que al elegir un rubro: "Seguir con otro Producto" arriba y sin el campo de búsqueda)
+  mostrarResultados = () => {
+    const { productos, filtro, cargando } = this.state;
+    if (cargando || productos.length === 0 || filtro.trim() === "") return;
+    if (this.props.onMostrarResultados) this.props.onMostrarResultados(filtro.trim(), productos);
   };
 
   handleFiltro = (e) => {
@@ -154,22 +165,12 @@ export default class SelectorOficios extends React.Component {
     }, 200);
   };
 
-  // Al tocar el buscador, se sube el campo hasta arriba de la pantalla:
-  // así los resultados aparecen debajo, a la vista, y el teclado no los tapa.
-  alEnfocarBuscador = () => {
-    setTimeout(() => {
-      const input = this.inputRef.current;
-      if (!input || document.activeElement !== input) return;
-      const y = input.getBoundingClientRect().top + window.scrollY - 12;
-      window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
-    }, 350);
-  };
-
   // Tecla de búsqueda / Enter del teclado: se cierra el teclado para ver los productos
   alPresionarTecla = (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
       if (this.inputRef.current) this.inputRef.current.blur();
+      this.mostrarResultados();
     }
   };
 
@@ -241,20 +242,8 @@ export default class SelectorOficios extends React.Component {
             value={filtro}
             onChange={this.handleFiltro}
             onKeyDown={this.alPresionarTecla}
-            onFocus={this.alEnfocarBuscador}
             enterKeyHint="search"
           />
-          {/* ✕ para borrar la búsqueda y volver al buscador vacío */}
-          {filtro !== "" && (
-            <button
-              type="button"
-              className="sm-input-borrar"
-              onClick={this.limpiarBusqueda}
-              aria-label="Borrar búsqueda"
-            >
-              ✕
-            </button>
-          )}
         </div>
 
         {/* Link "Ver Rubros": solo con el buscador vacío */}
@@ -299,8 +288,7 @@ export default class SelectorOficios extends React.Component {
           </div>
         )}
 
-        {/* "Buscando..." solo si todavía no hay resultados: mientras se tipea, los anteriores quedan a la vista (sin parpadeo) */}
-        {cargando && productos.length === 0 && <p className="sm-status">Buscando...</p>}
+        {cargando && <p className="sm-status">Buscando...</p>}
 
         {comercioId == null && !cargando && filtro.trim() !== "" && oficiosFiltrados.length === 0 && (
           <p className="sm-status sm-status--muted">
@@ -308,13 +296,23 @@ export default class SelectorOficios extends React.Component {
           </p>
         )}
 
-        {comercioId != null && filtro.trim() !== "" && (!cargando || productos.length > 0) && (
+        {comercioId != null && !cargando && filtro.trim() !== "" && (
           productos.length === 0 ? (
             <p className="sm-status sm-status--muted">
               (No encontramos productos que coincidan con "{filtro.trim().toUpperCase()}")
             </p>
           ) : (
             <>
+              <div className="sm-busq-head">
+                <button
+                  type="button"
+                  className="sm-back sm-back--verde"
+                  style={{ alignSelf: "flex-start" }}
+                  onClick={this.limpiarBusqueda}
+                >
+                  ⬅ Buscar otro producto
+                </button>
+              </div>
               <div className="sm-grid sm-grid--busq">
                 {productos.map((item) => (
                   <ProductoCard

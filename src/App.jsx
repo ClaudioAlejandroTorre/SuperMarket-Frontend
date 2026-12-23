@@ -1,5 +1,5 @@
 import React from "react";
-import Appi from "./Appi";
+import Appi, { ProductoCard } from "./Appi";
 import SelectorComercios from "./SelectorComercios";
 import SelectorOficios from "./SelectorOficios";
 import Propietario from "./Propietario";
@@ -328,7 +328,7 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 .sm-list-count { color: var(--apagado); font-size: 14px; font-weight: 600; white-space: nowrap; }
 /* ---------- Resultados del buscador (tarjetas directas) ---------- */
-.sm-busq-head { display: flex; flex-direction: column; gap: 8px; margin: 0 0 10px; }
+.sm-busq-head { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 2px; }
 .sm-rubros-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--apagado); }
 .sm-rubro-chip {
   background: var(--hoja-claro); color: var(--hoja-oscuro); border: 1.5px solid var(--hoja);
@@ -774,6 +774,7 @@ export default class App extends React.Component {
       pedidoPendiente: false, mostrarAvisoCambio: false, enviandoPedido: false,
       errorPedido: "",
       filtroProducto: "",
+      resultadosBusqueda: null, // { texto, productos }: pantalla de resultados de una búsqueda escrita
       mostrarComoComprar: !comoComprarYaVisto(),
       volverAlSeguir: false, // al elegir "Seguir", volver a la pantalla anterior
       mostrarSalir: false,   // aviso "¿Querés salir de Puerto Store?"
@@ -894,7 +895,7 @@ export default class App extends React.Component {
   // Un paso "atrás" dentro de la tienda. Con ejecutar=false solo dice si hay un paso posible.
   pasoAtras = (ejecutar) => {
     const s = this.state;
-    const hay = s.mostrarTerminos || s.mostrarCarrito || s.mostrarAvisoCambio || s.mostrarPromos || s.mostrarOpi || !!s.value || !!s.comercio;
+    const hay = s.mostrarTerminos || s.mostrarCarrito || s.mostrarAvisoCambio || s.mostrarPromos || s.mostrarOpi || !!s.resultadosBusqueda || !!s.value || !!s.comercio;
     if (!ejecutar || !hay) return hay;
     this.ejecutarPasoAtras();
     return true;
@@ -907,6 +908,7 @@ export default class App extends React.Component {
     if (s.mostrarAvisoCambio) return this.setState({ mostrarAvisoCambio: false });
     if (s.mostrarPromos) return this.setState({ mostrarPromos: false });
     if (s.mostrarOpi) return this.setState({ mostrarOpi: false });
+    if (s.resultadosBusqueda) return this.setState({ resultadosBusqueda: null });
     if (s.value) return this.setState({ value: "", filtroProducto: "", otrabusqueda: true });
     // En el buscador del comercio: "atrás" borra la búsqueda escrita o cierra la lista de rubros
     if (s.comercio && this.selectorRef.current && this.selectorRef.current.manejarAtras()) return;
@@ -1103,7 +1105,7 @@ export default class App extends React.Component {
       // comercios, para que al volver la tienda arranque de cero y no se repita el pedido por error.
       this.setState({
         carrito: {}, mostrarCarrito: false, pedidoPendiente: false, enviandoPedido: false,
-        comercio: null, value: "", filtroProducto: "", mostrarPromos: false, mostrarOpi: false,
+        comercio: null, value: "", filtroProducto: "", resultadosBusqueda: null, mostrarPromos: false, mostrarOpi: false,
       });
       // Se guarda ya mismo: en el celular la página se reemplaza por WhatsApp
       escribirGuardado({ comercio: null, carrito: {}, pedidoPendiente: false });
@@ -1293,6 +1295,42 @@ renderTotalizadorGlobal = () => {
       );
     }
 
+    // Resultados de una búsqueda escrita: misma pantalla que la de un rubro,
+    // con "Seguir con otro Producto" fijo arriba y sin el campo de búsqueda
+    if (this.state.resultadosBusqueda) {
+      const { texto, productos } = this.state.resultadosBusqueda;
+      return (
+        <div className="sm-page">
+          <div className="sm-topbar">
+            <div className="sm-topbar-in">
+              <button className="sm-back sm-back--verde" onClick={() => this.setState({ resultadosBusqueda: null })}>
+                ⬅ Seguir con otro Producto
+              </button>
+              <span className="sm-brand">{this.state.comercio?.nombre || "Puerto Store"}</span>
+            </div>
+          </div>
+          <main className="sm-wrap">
+            <p className="sm-status sm-status--muted" style={{ margin: "12px 0" }}>
+              Resultados para "{texto}"
+            </p>
+            <div className="sm-grid sm-grid--busq">
+              {productos.map((item) => (
+                <ProductoCard
+                  key={`${item.servicio}_${item.uid}`}
+                  item={item}
+                  carrito={this.state.carrito}
+                  onAgregarUnidad={this.agregarUnidadCarrito}
+                  onQuitarUnidad={this.quitarUnidadCarrito}
+                  resaltar={texto}
+                />
+              ))}
+            </div>
+          </main>
+          {this.renderTotalizadorGlobal()}
+        </div>
+      );
+    }
+
     if (this.state.value) {
       return (
         <div className="sm-page">
@@ -1389,6 +1427,10 @@ renderTotalizadorGlobal = () => {
                 comercioId={this.state.comercio?.id}
                 value={this.state.value} setValue={(val, filtro) => this.setState({ value: val, filtroProducto: filtro || "" })}
                 habilitado={true} otrabusqueda={this.state.otrabusqueda}
+                onMostrarResultados={(texto, productos) => {
+                  this.setState({ resultadosBusqueda: { texto, productos } });
+                  try { window.scrollTo(0, 0); } catch (e) { /* sin scroll */ }
+                }}
                 carrito={this.state.carrito}
                 onAgregarUnidad={this.agregarUnidadCarrito}
                 onQuitarUnidad={this.quitarUnidadCarrito}
@@ -1432,10 +1474,6 @@ renderTotalizadorGlobal = () => {
   }
 
   componentDidUpdate(prev, prevState) {
-    // Al volver de la pantalla de un producto o rubro ("Seguir con otro Producto"), la página arranca desde arriba
-    if (prevState.value && !this.state.value) {
-      try { window.scrollTo(0, 0); } catch (e) { /* sin scroll */ }
-    }
     const s = this.state;
     if (s.comercio !== prevState.comercio || s.carrito !== prevState.carrito || s.pedidoPendiente !== prevState.pedidoPendiente) {
       escribirGuardado({ comercio: s.comercio, carrito: s.carrito, pedidoPendiente: s.pedidoPendiente });
