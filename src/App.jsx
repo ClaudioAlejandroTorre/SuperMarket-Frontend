@@ -1,5 +1,5 @@
 import React from "react";
-import Appi, { ProductoCard } from "./Appi";
+import Appi, { ProductoFila, CSS_FILA } from "./Appi";
 import SelectorComercios from "./SelectorComercios";
 import SelectorOficios from "./SelectorOficios";
 import Propietario from "./Propietario";
@@ -1313,9 +1313,10 @@ renderTotalizadorGlobal = () => {
             <p className="sm-status sm-status--muted" style={{ margin: "12px 0" }}>
               Resultados para "{texto}"
             </p>
-            <div className="sm-grid sm-grid--busq">
+            <div className="sm-lista">
+              <style>{CSS_FILA}</style>
               {productos.map((item) => (
-                <ProductoCard
+                <ProductoFila
                   key={`${item.servicio}_${item.uid}`}
                   item={item}
                   carrito={this.state.carrito}

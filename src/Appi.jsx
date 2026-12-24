@@ -140,7 +140,7 @@ export function ProductoCard({ item, carrito, onAgregarUnidad, onQuitarUnidad, r
 
 // Fila compacta (lista de un rubro): foto chica, nombre, una línea de descripción, precio y carrito.
 // Al tocar la foto se ve en grande.
-export function ProductoFila({ item, carrito, onAgregarUnidad, onQuitarUnidad }) {
+export function ProductoFila({ item, carrito, onAgregarUnidad, onQuitarUnidad, resaltar }) {
   const [fotoGrande, setFotoGrande] = React.useState(false);
   if (!item) return null;
   const keyGlobal = `${item.servicio}_${item.uid}`;
@@ -169,8 +169,8 @@ export function ProductoFila({ item, carrito, onAgregarUnidad, onQuitarUnidad })
         />
       </button>
       <div className="sm-fila-txt">
-        <h3>{item.nombre}</h3>
-        {item.penales && <p>{item.penales}</p>}
+        <h3>{resaltar ? resaltarTexto(item.nombre, resaltar) : item.nombre}</h3>
+        {item.penales && <p>{resaltar ? resaltarTexto(item.penales, resaltar) : item.penales}</p>}
         <strong>$ {item.precio}</strong>
       </div>
       {cantidad === 0 ? (
@@ -195,7 +195,7 @@ export function ProductoFila({ item, carrito, onAgregarUnidad, onQuitarUnidad })
   );
 }
 
-const CSS_FILA = `
+export const CSS_FILA = `
 .sm-lista { display: flex; flex-direction: column; gap: 8px; padding-top: 6px; }
 .sm-fila { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 12px; padding: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
 .sm-fila--sel { box-shadow: 0 0 0 2.5px var(--hoja); }
@@ -358,13 +358,8 @@ export default class Appi extends React.Component {
                 </button>
               </div>
             )}
-            {filtrando ? (
-              /* Llegó desde una búsqueda: tarjetas, como en los resultados */
-              <div className="sm-grid">
-                {visibles.map((item) => this.renderProducto(item))}
-              </div>
-            ) : (
-              /* Rubro completo: lista compacta, entran más productos por pantalla */
+            {/* Lista compacta: entran más productos por pantalla */}
+            {(
               <div className="sm-lista">
                 <style>{CSS_FILA}</style>
                 {visibles.map((item) => (
@@ -374,6 +369,7 @@ export default class Appi extends React.Component {
                     carrito={this.props.carrito}
                     onAgregarUnidad={this.props.onAgregarUnidad}
                     onQuitarUnidad={this.props.onQuitarUnidad}
+                    resaltar={filtrando ? filtro : undefined}
                   />
                 ))}
               </div>

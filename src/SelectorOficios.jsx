@@ -1,6 +1,6 @@
 import React from "react";
 import { API_URL } from "./config";
-import { ProductoCard, aItem } from "./Appi";
+import { ProductoFila, CSS_FILA, aItem } from "./Appi";
 
 // Los estilos están en la hoja global que inyecta App.jsx (clases "sm-...").
 
@@ -313,9 +313,10 @@ export default class SelectorOficios extends React.Component {
                   ⬅ Buscar otro producto
                 </button>
               </div>
-              <div className="sm-grid sm-grid--busq">
+              <div className="sm-lista">
+                <style>{CSS_FILA}</style>
                 {productos.map((item) => (
-                  <ProductoCard
+                  <ProductoFila
                     key={`${item.servicio}_${item.uid}`}
                     item={item}
                     carrito={this.props.carrito}
