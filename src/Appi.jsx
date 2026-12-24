@@ -137,6 +137,85 @@ export function ProductoCard({ item, carrito, onAgregarUnidad, onQuitarUnidad, r
   );
 }
 
+
+// Fila compacta (lista de un rubro): foto chica, nombre, una línea de descripción, precio y carrito.
+// Al tocar la foto se ve en grande.
+export function ProductoFila({ item, carrito, onAgregarUnidad, onQuitarUnidad }) {
+  const [fotoGrande, setFotoGrande] = React.useState(false);
+  if (!item) return null;
+  const keyGlobal = `${item.servicio}_${item.uid}`;
+  const itemEnCarrito = (carrito || {})[keyGlobal];
+  const cantidad = itemEnCarrito ? itemEnCarrito.cantidad : 0;
+  const tieneFoto = item.foto && item.foto.trim() !== "";
+  const cart = (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="6" cy="19" r="2" /><circle cx="17" cy="19" r="2" />
+      <path d="M17 17H6V3H4" /><path d="M6 5l14 1-1 7H6" />
+    </svg>
+  );
+  return (
+    <article className={`sm-fila${cantidad > 0 ? " sm-fila--sel" : ""}`}>
+      <button
+        type="button"
+        className="sm-fila-fotobtn"
+        onClick={() => tieneFoto && setFotoGrande(true)}
+        aria-label={tieneFoto ? `Ver foto de ${item.nombre}` : item.nombre}
+      >
+        <img
+          src={tieneFoto ? item.foto : emblemaImg}
+          alt={item.nombre}
+          className={`sm-fila-foto${tieneFoto ? "" : " sm-fila-foto--default"}`}
+          loading="lazy"
+        />
+      </button>
+      <div className="sm-fila-txt">
+        <h3>{item.nombre}</h3>
+        {item.penales && <p>{item.penales}</p>}
+        <strong>$ {item.precio}</strong>
+      </div>
+      {cantidad === 0 ? (
+        <button className="sm-add sm-add--fila" onClick={() => onAgregarUnidad(item)} aria-label={`Agregar ${item.nombre} al carrito`}>
+          {cart}
+        </button>
+      ) : (
+        <div className="sm-fila-qty">
+          <button className="sm-qty-btn sm-qty-btn--menos" aria-label="Quitar una unidad" onClick={() => onQuitarUnidad(item)}>−</button>
+          <span className="sm-fila-cant">{cantidad}</span>
+          <button className="sm-qty-btn sm-qty-btn--mas" aria-label="Agregar una unidad" onClick={() => onAgregarUnidad(item)}>+</button>
+        </div>
+      )}
+      {fotoGrande && (
+        <div className="sm-foto-grande" role="dialog" aria-modal="true" onClick={() => setFotoGrande(false)}>
+          <img src={item.foto} alt={item.nombre} />
+          <span>{item.nombre} · $ {item.precio}</span>
+          <button type="button" aria-label="Cerrar">✕</button>
+        </div>
+      )}
+    </article>
+  );
+}
+
+const CSS_FILA = `
+.sm-lista { display: flex; flex-direction: column; gap: 8px; padding-top: 6px; }
+.sm-fila { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 12px; padding: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.sm-fila--sel { box-shadow: 0 0 0 2.5px var(--hoja); }
+.sm-fila-fotobtn { border: 0; padding: 0; background: none; flex: none; cursor: pointer; line-height: 0; }
+.sm-fila-foto { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; display: block; background: #f2f5f3; }
+.sm-fila-foto--default { object-fit: contain; padding: 10px; box-sizing: border-box; }
+.sm-fila-txt { flex: 1; min-width: 0; }
+.sm-fila-txt h3 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 15px; line-height: 1.2; }
+.sm-fila-txt p { margin: 2px 0 3px; font-size: 12.5px; color: var(--apagado); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sm-fila-txt strong { font-size: 15px; color: var(--hoja-oscuro); }
+.sm-add.sm-add--fila { min-width: 48px; width: 48px; height: 44px; padding: 0; align-self: center; flex: none; }
+.sm-fila-qty { display: flex; align-items: center; gap: 4px; flex: none; }
+.sm-fila-qty .sm-qty-btn { width: 36px; height: 40px; }
+.sm-fila-cant { min-width: 22px; text-align: center; font-weight: 800; font-size: 16px; color: var(--hoja-oscuro); }
+.sm-foto-grande { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.85); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; }
+.sm-foto-grande img { max-width: 100%; max-height: 75vh; border-radius: 12px; object-fit: contain; }
+.sm-foto-grande span { color: #fff; font-weight: 700; font-size: 16px; text-align: center; }
+.sm-foto-grande button { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #fff; font-size: 18px; font-weight: 700; cursor: pointer; }
+`;
+
 export default class Appi extends React.Component {
   state = {
     token: null,
@@ -279,9 +358,26 @@ export default class Appi extends React.Component {
                 </button>
               </div>
             )}
-            <div className="sm-grid">
-              {visibles.map((item) => this.renderProducto(item))}
-            </div>
+            {filtrando ? (
+              /* Llegó desde una búsqueda: tarjetas, como en los resultados */
+              <div className="sm-grid">
+                {visibles.map((item) => this.renderProducto(item))}
+              </div>
+            ) : (
+              /* Rubro completo: lista compacta, entran más productos por pantalla */
+              <div className="sm-lista">
+                <style>{CSS_FILA}</style>
+                {visibles.map((item) => (
+                  <ProductoFila
+                    key={item.uid}
+                    item={item}
+                    carrito={this.props.carrito}
+                    onAgregarUnidad={this.props.onAgregarUnidad}
+                    onQuitarUnidad={this.props.onQuitarUnidad}
+                  />
+                ))}
+              </div>
+            )}
           </>
         ) : (
           <div className="sm-empty">
