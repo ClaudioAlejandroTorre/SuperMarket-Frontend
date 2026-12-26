@@ -763,10 +763,21 @@ const esCelular = () => {
   }
 };
 
+// Link propio de cada comercio: puertostore.com/<slug> (ej. puertostore.com/hornoparcero)
+const slugDeLaDireccion = () => {
+  try {
+    const s = decodeURIComponent(window.location.pathname || "/").replace(/^\/+|\/+$/g, "").toLowerCase();
+    return /^[a-z0-9-]{2,60}$/.test(s) ? s : "";
+  } catch (e) {
+    return "";
+  }
+};
+
 export default class App extends React.Component {
   constructor(props) {
     super(props);
     const guardado = leerGuardado();
+    this.slugInicial = slugDeLaDireccion();
     const estado = {
       comercio: null, value: "", otrabusqueda: false,
       acceptedTerms: true, showTermsModal: false, mostrarTerminos: false, mostrarOpi: false, mostrarPromos: false,
@@ -779,10 +790,15 @@ export default class App extends React.Component {
       volverAlSeguir: false, // al elegir "Seguir", volver a la pantalla anterior
       mostrarSalir: false,   // aviso "¿Querés salir de Puerto Store?"
       salirFallo: false,     // el navegador no dejó salir solo: se pide cerrar la pestaña
+      cargandoLink: false,   // se entró por el link de un comercio y se lo está buscando
     };
     // Solo se recupera si había productos en el carrito; si no, la tienda arranca eligiendo comercio
     const carritoGuardado = guardado && guardado.carrito && typeof guardado.carrito === "object" ? guardado.carrito : {};
-    if (guardado && guardado.comercio && Object.keys(carritoGuardado).length > 0) {
+    // Si se entró por el link de OTRO comercio, manda el link (no se recupera lo guardado)
+    const guardadoEsOtro = this.slugInicial && (!guardado || !guardado.comercio ||
+      String(guardado.comercio.slug || "").toLowerCase() !== this.slugInicial);
+    if (this.slugInicial && guardadoEsOtro) estado.cargandoLink = true;
+    if (!guardadoEsOtro && guardado && guardado.comercio && Object.keys(carritoGuardado).length > 0) {
       estado.comercio = guardado.comercio;
       estado.carrito = carritoGuardado;
       estado.pedidoPendiente = Boolean(guardado.pedidoPendiente);
@@ -1377,7 +1393,12 @@ renderTotalizadorGlobal = () => {
         </header>
 
         <main className="sm-search-card">
-          {!this.state.comercio ? (
+          {!this.state.comercio && this.state.cargandoLink ? (
+            <div className="sm-block">
+              <div className="sm-spinner" />
+              <p className="sm-status--muted" style={{ margin: 0 }}>Abriendo el comercio...</p>
+            </div>
+          ) : !this.state.comercio ? (
             <>
               <SelectorComercios
                 value={this.state.comercio}
@@ -1468,14 +1489,42 @@ renderTotalizadorGlobal = () => {
     try { window.history.replaceState({ ...(window.history.state || {}), smIdx: 0 }, "", window.location.href); } catch (e) { /* sin historial */ }
     window.addEventListener("pointerup", this.reponerAtras, true);
     window.addEventListener("keydown", this.reponerAtras, true);
+    if (this.state.cargandoLink) this.abrirComercioDelLink();
+    else this.sincronizarDireccion();
     // Se anota que ya se mostró: en esta visita se sigue viendo, desde la próxima ya no
     if (this.state.mostrarComoComprar) {
       try { localStorage.setItem(CLAVE_COMO_COMPRAR, "1"); } catch (e) { /* sin almacenamiento */ }
     }
   }
 
+  // Busca el comercio del link (puertostore.com/<slug>) y entra directo
+  abrirComercioDelLink = async () => {
+    try {
+      const res = await fetch(`${API_URL}/comercios/`);
+      const datos = await res.json();
+      const c = (datos.comercios || []).find((x) => String(x.slug || "").toLowerCase() === this.slugInicial);
+      if (c) {
+        this.setState({ comercio: c, carrito: {}, pedidoPendiente: false, mostrarComoComprar: false, cargandoLink: false });
+        return;
+      }
+    } catch (e) { /* sin conexión: se muestra la lista de comercios */ }
+    this.setState({ cargandoLink: false }, this.sincronizarDireccion);
+  };
+
+  // La dirección del navegador acompaña al comercio elegido: /<slug> o / (lista de comercios)
+  sincronizarDireccion = () => {
+    try {
+      const slug = this.state.comercio && this.state.comercio.slug ? String(this.state.comercio.slug).toLowerCase() : "";
+      const ruta = slug ? `/${slug}` : "/";
+      if (window.location.pathname !== ruta) {
+        window.history.replaceState(window.history.state, "", ruta + window.location.search + window.location.hash);
+      }
+    } catch (e) { /* sin historial */ }
+  };
+
   componentDidUpdate(prev, prevState) {
     const s = this.state;
+    if (s.comercio !== prevState.comercio && !s.cargandoLink) this.sincronizarDireccion();
     if (s.comercio !== prevState.comercio || s.carrito !== prevState.carrito || s.pedidoPendiente !== prevState.pedidoPendiente) {
       escribirGuardado({ comercio: s.comercio, carrito: s.carrito, pedidoPendiente: s.pedidoPendiente });
     }

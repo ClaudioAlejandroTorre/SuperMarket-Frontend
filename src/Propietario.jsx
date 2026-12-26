@@ -597,6 +597,24 @@ class PanelComercio extends React.Component {
 
   inputFoto = React.createRef();
 
+  // Link propio del comercio: puertostore.com/<slug>
+  linkPropio = () => {
+    const slug = this.state.datos && this.state.datos.slug;
+    return slug ? `${window.location.origin}/${slug}` : "";
+  };
+
+  copiarLink = async () => {
+    const link = this.linkPropio();
+    if (!link) return;
+    try {
+      await navigator.clipboard.writeText(link);
+      this.setState({ linkCopiado: true });
+    } catch (e) {
+      window.prompt("Copiá tu link:", link);
+    }
+    setTimeout(() => this.setState({ linkCopiado: false }), 2500);
+  };
+
   componentDidMount() {
     this.cargar();
   }
@@ -745,6 +763,21 @@ class PanelComercio extends React.Component {
           </p>
           {mensajeFoto && <p className={mensajeFoto.tipo === "ok" ? "sm-prop-ok" : "sm-prop-error"}>{mensajeFoto.texto}</p>}
         </div>
+
+        {this.linkPropio() && (
+          <div className="sm-prop-alta">
+            <h2>🔗 Tu link en Puerto Store</h2>
+            <p className="sm-prop-label" style={{ margin: 0 }}>
+              Compartilo en WhatsApp, Instagram o en un cartel: tus clientes entran directo a tus productos.
+            </p>
+            <a href={this.linkPropio()} target="_blank" rel="noreferrer" style={{ fontWeight: 700, fontSize: 18, wordBreak: "break-all" }}>
+              {this.linkPropio().replace(/^https?:\/\//, "")}
+            </a>
+            <button type="button" className="sm-btn" onClick={this.copiarLink}>
+              {this.state.linkCopiado ? "✅ Link copiado" : "📋 Copiar link"}
+            </button>
+          </div>
+        )}
 
         <form className="sm-prop-alta" onSubmit={this.guardar}>
           <h2>📲 WhatsApp para pedidos</h2>
