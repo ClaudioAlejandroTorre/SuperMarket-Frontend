@@ -791,18 +791,21 @@ export default class App extends React.Component {
       mostrarSalir: false,   // aviso "¿Querés salir de Puerto Store?"
       salirFallo: false,     // el navegador no dejó salir solo: se pide cerrar la pestaña
       cargandoLink: false,   // se entró por el link de un comercio y se lo está buscando
+      modoExclusivo: false,  // se entró por el link de un comercio con "link exclusivo": no se ven otros comercios
     };
     // Solo se recupera si había productos en el carrito; si no, la tienda arranca eligiendo comercio
     const carritoGuardado = guardado && guardado.carrito && typeof guardado.carrito === "object" ? guardado.carrito : {};
     // Si se entró por el link de OTRO comercio, manda el link (no se recupera lo guardado)
     const guardadoEsOtro = this.slugInicial && (!guardado || !guardado.comercio ||
       String(guardado.comercio.slug || "").toLowerCase() !== this.slugInicial);
-    if (this.slugInicial && guardadoEsOtro) estado.cargandoLink = true;
     if (!guardadoEsOtro && guardado && guardado.comercio && Object.keys(carritoGuardado).length > 0) {
       estado.comercio = guardado.comercio;
       estado.carrito = carritoGuardado;
       estado.pedidoPendiente = Boolean(guardado.pedidoPendiente);
+      if (this.slugInicial) estado.modoExclusivo = Boolean(guardado.comercio.exclusivo);
     }
+    // Se entró por un link y no se recuperó ese comercio: se lo busca en el servidor
+    if (this.slugInicial && !estado.comercio) estado.cargandoLink = true;
     this.state = estado;
   }
 
@@ -911,7 +914,11 @@ export default class App extends React.Component {
   // Un paso "atrás" dentro de la tienda. Con ejecutar=false solo dice si hay un paso posible.
   pasoAtras = (ejecutar) => {
     const s = this.state;
-    const hay = s.mostrarTerminos || s.mostrarCarrito || s.mostrarAvisoCambio || s.mostrarPromos || s.mostrarOpi || !!s.resultadosBusqueda || !!s.value || !!s.comercio;
+    // Link exclusivo: desde el inicio del comercio no se vuelve a la lista de comercios (se ofrece salir)
+    const sel = this.selectorRef.current;
+    const inicioExclusivo = s.modoExclusivo && !!s.comercio && !(sel && sel.tieneAtras && sel.tieneAtras());
+    const hay = s.mostrarTerminos || s.mostrarCarrito || s.mostrarAvisoCambio || s.mostrarPromos || s.mostrarOpi ||
+      !!s.resultadosBusqueda || !!s.value || (!!s.comercio && !inicioExclusivo);
     if (!ejecutar || !hay) return hay;
     this.ejecutarPasoAtras();
     return true;
@@ -928,6 +935,7 @@ export default class App extends React.Component {
     if (s.value) return this.setState({ value: "", filtroProducto: "", otrabusqueda: true });
     // En el buscador del comercio: "atrás" borra la búsqueda escrita o cierra la lista de rubros
     if (s.comercio && this.selectorRef.current && this.selectorRef.current.manejarAtras()) return;
+    if (s.comercio && s.modoExclusivo) return; // link exclusivo: no se vuelve a la lista de comercios
     if (s.comercio) {
       // Volver a la lista de comercios vacía el carrito: si tiene productos, se avisa antes
       if (Object.keys(s.carrito).length > 0) return this.setState({ mostrarAvisoCambio: true });
@@ -1119,12 +1127,14 @@ export default class App extends React.Component {
 
       // El pedido ya está armado en WhatsApp: se vacía el carrito y se vuelve a la lista de
       // comercios, para que al volver la tienda arranque de cero y no se repita el pedido por error.
+      // Con link exclusivo se queda en el mismo comercio (vacío), no vuelve a la lista de comercios.
+      const quedarEn = this.state.modoExclusivo ? this.state.comercio : null;
       this.setState({
         carrito: {}, mostrarCarrito: false, pedidoPendiente: false, enviandoPedido: false,
-        comercio: null, value: "", filtroProducto: "", resultadosBusqueda: null, mostrarPromos: false, mostrarOpi: false,
+        comercio: quedarEn, value: "", filtroProducto: "", resultadosBusqueda: null, mostrarPromos: false, mostrarOpi: false,
       });
       // Se guarda ya mismo: en el celular la página se reemplaza por WhatsApp
-      escribirGuardado({ comercio: null, carrito: {}, pedidoPendiente: false });
+      escribirGuardado({ comercio: quedarEn, carrito: {}, pedidoPendiente: false });
       if (!ventana || ventana.closed) this.saliendo = true; // se sale a WhatsApp a propósito: sin avisos
       if (ventana && !ventana.closed) ventana.location.href = urlWa;
       else window.location.href = urlWa;
@@ -1436,12 +1446,14 @@ renderTotalizadorGlobal = () => {
                   >
                     💬 Opiniones
                   </button>
-                  <button
-                    className="sm-comercio-cambiar"
-                    onClick={this.solicitarCambioComercio}
-                  >
-                    Cambiar de Comercio
-                  </button>
+                  {!this.state.modoExclusivo && (
+                    <button
+                      className="sm-comercio-cambiar"
+                      onClick={this.solicitarCambioComercio}
+                    >
+                      Cambiar de Comercio
+                    </button>
+                  )}
                 </div>
               </div>
               <SelectorOficios
@@ -1504,7 +1516,10 @@ renderTotalizadorGlobal = () => {
       const datos = await res.json();
       const c = (datos.comercios || []).find((x) => String(x.slug || "").toLowerCase() === this.slugInicial);
       if (c) {
-        this.setState({ comercio: c, carrito: {}, pedidoPendiente: false, mostrarComoComprar: false, cargandoLink: false });
+        this.setState({
+          comercio: c, carrito: {}, pedidoPendiente: false, mostrarComoComprar: false, cargandoLink: false,
+          modoExclusivo: Boolean(c.exclusivo),
+        });
         return;
       }
     } catch (e) { /* sin conexión: se muestra la lista de comercios */ }
@@ -1525,6 +1540,8 @@ renderTotalizadorGlobal = () => {
   componentDidUpdate(prev, prevState) {
     const s = this.state;
     if (s.comercio !== prevState.comercio && !s.cargandoLink) this.sincronizarDireccion();
+    // Sin comercio no hay modo exclusivo (se volvió a la tienda completa)
+    if (!s.comercio && s.modoExclusivo) this.setState({ modoExclusivo: false });
     if (s.comercio !== prevState.comercio || s.carrito !== prevState.carrito || s.pedidoPendiente !== prevState.pedidoPendiente) {
       escribirGuardado({ comercio: s.comercio, carrito: s.carrito, pedidoPendiente: s.pedidoPendiente });
     }

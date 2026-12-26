@@ -211,6 +211,9 @@ export default class SelectorOficios extends React.Component {
 
   // Botón / gesto "atrás" del celular (lo llama App.jsx). Devuelve true si lo resolvió acá:
   // primero borra la búsqueda escrita; si no había, cierra la lista de rubros abierta.
+  // ¿Hay un paso atrás adentro del buscador? (búsqueda escrita o lista de rubros abierta)
+  tieneAtras = () => this.state.filtro.trim() !== "" || !!this.state.verRubros;
+
   manejarAtras = () => {
     if (this.state.filtro.trim() !== "") {
       this.limpiarBusqueda();

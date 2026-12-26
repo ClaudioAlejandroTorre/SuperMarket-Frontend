@@ -370,7 +370,7 @@ class TarjetaProducto extends React.Component {
 
 // ---------- Administrador: crear y gestionar comercios ----------
 class TarjetaComercioAdmin extends React.Component {
-  state = { clave: "", mostrarClave: false, guardando: false, mensaje: null };
+  state = { clave: "", mostrarClave: false, slug: "", mostrarSlug: false, guardando: false, mensaje: null };
 
   cambiar = async (cuerpo, aviso) => {
     this.setState({ guardando: true, mensaje: null });
@@ -381,7 +381,7 @@ class TarjetaComercioAdmin extends React.Component {
         body: JSON.stringify(cuerpo),
       });
       this.props.onCambiado(c);
-      this.setState({ guardando: false, clave: "", mostrarClave: false, mensaje: { tipo: "ok", texto: aviso } });
+      this.setState({ guardando: false, clave: "", mostrarClave: false, mostrarSlug: false, mensaje: { tipo: "ok", texto: aviso } });
     } catch (error) {
       this.setState({ guardando: false, mensaje: { tipo: "error", texto: "⚠️ " + (error.message || "No se pudo guardar") } });
     }
@@ -389,7 +389,8 @@ class TarjetaComercioAdmin extends React.Component {
 
   render() {
     const { comercio: c } = this.props;
-    const { clave, mostrarClave, guardando, mensaje } = this.state;
+    const { clave, mostrarClave, slug, mostrarSlug, guardando, mensaje } = this.state;
+    const link = c.slug ? `${window.location.origin}/${c.slug}` : "";
     return (
       <article className={`sm-adm-com${c.activo ? "" : " sm-adm-com--off"}`}>
         <h3>
@@ -401,7 +402,19 @@ class TarjetaComercioAdmin extends React.Component {
         <div className="sm-adm-meta">
           <span>🛒 {c.productos} {c.productos === 1 ? "producto" : "productos"}</span>
           <span>📲 {c.tiene_whatsapp ? c.whatsapp : "Sin WhatsApp"}</span>
+          {c.slug && (
+            <span className={`sm-adm-badge ${c.exclusivo ? "sm-adm-badge--on" : "sm-adm-badge--off"}`}>
+              {c.exclusivo ? "🔒 Link exclusivo" : "🔓 Link con otros comercios"}
+            </span>
+          )}
           {(c.direccion || c.localidad) && <span>📍 {[c.direccion, c.localidad].filter(Boolean).join(", ")}</span>}
+        </div>
+        <div className="sm-adm-meta">
+          {link ? (
+            <span>🔗 <a href={link} target="_blank" rel="noreferrer">{link.replace(/^https?:\/\//, "")}</a></span>
+          ) : (
+            <span className="sm-prop-error">🔗 Sin link propio</span>
+          )}
         </div>
 
         <div className="sm-prop-fila">
@@ -424,7 +437,56 @@ class TarjetaComercioAdmin extends React.Component {
               🔑 Nueva clave
             </button>
           )}
+          {c.slug && (
+            <button
+              type="button"
+              className="sm-prop-no"
+              disabled={guardando}
+              onClick={() =>
+                this.cambiar(
+                  { exclusivo: !c.exclusivo },
+                  c.exclusivo
+                    ? "✅ Link exclusivo desactivado: desde su link, el cliente también puede ver otros comercios."
+                    : "✅ Link exclusivo activado: quien entre por su link solo ve este comercio."
+                )
+              }
+            >
+              {c.exclusivo ? "🔓 Quitar exclusivo" : "🔒 Hacer exclusivo"}
+            </button>
+          )}
+          {!mostrarSlug && (
+            <button type="button" className="sm-prop-no" disabled={guardando}
+              onClick={() => this.setState({ mostrarSlug: true, slug: c.slug || "", mensaje: null })}>
+              🔗 {c.slug ? "Cambiar link" : "Poner link"}
+            </button>
+          )}
         </div>
+
+        {mostrarSlug && (
+          <div className="sm-prop-fila">
+            <span className="sm-prop-label">{window.location.host}/</span>
+            <input
+              className="sm-prop-campo"
+              style={{ flex: 1, minWidth: 140 }}
+              placeholder="ej.: hornoparcero"
+              maxLength={40}
+              value={slug}
+              onChange={(e) => this.setState({ slug: e.target.value.toLowerCase().replace(/\s+/g, ""), mensaje: null })}
+            />
+            <button
+              type="button"
+              className="sm-prop-guardar"
+              style={{ marginLeft: 0 }}
+              disabled={guardando || slug.trim().length < 2}
+              onClick={() => this.cambiar({ slug }, `✅ Link guardado: ${window.location.host}/${slug}. Si ya lo habían compartido con el link anterior, ese deja de funcionar.`)}
+            >
+              Guardar link
+            </button>
+            <button type="button" className="sm-prop-no" disabled={guardando} onClick={() => this.setState({ mostrarSlug: false })}>
+              Cancelar
+            </button>
+          </div>
+        )}
 
         {mostrarClave && (
           <div className="sm-prop-fila">
@@ -458,7 +520,7 @@ class TarjetaComercioAdmin extends React.Component {
 class PanelAdmin extends React.Component {
   state = {
     comercios: [], cargando: true, error: "",
-    nombre: "", clave: "", whatsapp: "", direccion: "", localidad: "",
+    nombre: "", clave: "", whatsapp: "", direccion: "", localidad: "", slug: "",
     creando: false, mensaje: null,
   };
 
@@ -494,7 +556,7 @@ class PanelAdmin extends React.Component {
 
   crear = async (e) => {
     if (e) e.preventDefault();
-    const { nombre, clave, whatsapp, direccion, localidad } = this.state;
+    const { nombre, clave, whatsapp, direccion, localidad, slug } = this.state;
     if (!nombre.trim() || !clave.trim()) {
       this.setState({ mensaje: { tipo: "error", texto: "⚠️ El nombre y la clave son obligatorios." } });
       return;
@@ -504,13 +566,16 @@ class PanelAdmin extends React.Component {
       const c = await this.pedir("/admin/comercios", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nombre, clave, whatsapp, direccion, localidad }),
+        body: JSON.stringify({ nombre, clave, whatsapp, direccion, localidad, slug }),
       });
       this.setState((st) => ({
         creando: false,
         comercios: [...st.comercios, c].sort((a, b) => a.nombre.localeCompare(b.nombre)),
-        nombre: "", clave: "", whatsapp: "", direccion: "", localidad: "",
-        mensaje: { tipo: "ok", texto: `✅ ${c.nombre} creado. Pasale su clave para que entre al panel y cargue sus productos.` },
+        nombre: "", clave: "", whatsapp: "", direccion: "", localidad: "", slug: "",
+        mensaje: {
+          tipo: "ok",
+          texto: `✅ ${c.nombre} creado${c.slug ? ` con el link ${window.location.host}/${c.slug}` : ""}. Pasale su clave para que entre al panel y cargue sus productos.`,
+        },
       }));
     } catch (error) {
       this.setState({ creando: false, mensaje: { tipo: "error", texto: "⚠️ " + (error.message || "No se pudo crear") } });
@@ -520,7 +585,9 @@ class PanelAdmin extends React.Component {
   cambiado = (c) => this.setState((st) => ({ comercios: st.comercios.map((x) => (x.id === c.id ? c : x)) }));
 
   render() {
-    const { comercios, cargando, error, nombre, clave, whatsapp, direccion, localidad, creando, mensaje } = this.state;
+    const { comercios, cargando, error, nombre, clave, whatsapp, direccion, localidad, slug, creando, mensaje } = this.state;
+    // Sugerencia de link armada con el nombre (igual que hace el servidor si se deja vacío)
+    const sugerido = (nombre || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 40);
     return (
       <>
         <header className="sm-prop-head sm-prop-head--admin">
@@ -548,6 +615,12 @@ class PanelAdmin extends React.Component {
           <label className="sm-prop-label" htmlFor="ad-loc">Localidad (opcional)</label>
           <input id="ad-loc" className="sm-prop-campo" maxLength={80} placeholder="Ej.: La Plata"
             value={localidad} onChange={(e) => this.setState({ localidad: e.target.value, mensaje: null })} />
+          <label className="sm-prop-label" htmlFor="ad-slug">
+            Link propio (opcional): {window.location.host}/{slug || sugerido || "…"}
+          </label>
+          <input id="ad-slug" className="sm-prop-campo" maxLength={40}
+            placeholder={sugerido ? `Si lo dejás vacío queda: ${sugerido}` : "Ej.: almacendonjose"}
+            value={slug} onChange={(e) => this.setState({ slug: e.target.value.toLowerCase().replace(/\s+/g, ""), mensaje: null })} />
           <div className="sm-prop-alta-btns">
             <button type="submit" className="sm-prop-guardar" style={{ marginLeft: 0 }} disabled={creando}>
               {creando ? "Creando..." : "Crear comercio"}
