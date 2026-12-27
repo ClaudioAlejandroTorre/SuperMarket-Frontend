@@ -1422,8 +1422,9 @@ renderTotalizadorGlobal = () => {
 
     return (
       <div className="sm-page">
-        <header className={`sm-hero${NAVIDAD ? " sm-hero--navidad" : ANIO_NUEVO ? " sm-hero--anio" : ""}`}>
-          {NAVIDAD && <span className="sm-nieve" aria-hidden="true" />}
+        {/* Año Nuevo usa el mismo fondo rojo con nieve/estrellas que cae de Navidad, con la imagen de las copas */}
+        <header className={`sm-hero${NAVIDAD || ANIO_NUEVO ? " sm-hero--navidad" : ""}`}>
+          {(NAVIDAD || ANIO_NUEVO) && <span className="sm-nieve" aria-hidden="true" />}
           {/* Link exclusivo: el comercio es el protagonista y Puerto Store queda debajo, en chico.
               Mientras se abre un link no se muestra nada, para que no cambie el título de golpe. */}
           <h1 className="sm-hero-title">
