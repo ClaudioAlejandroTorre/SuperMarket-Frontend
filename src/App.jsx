@@ -503,7 +503,6 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 
 .sm-cart-ver { color: var(--tomate-oscuro); }
-.sm-hero-img.sm-hero-img--comercio { width: clamp(110px, 30vw, 180px); height: auto; border-radius: 50%; object-fit: cover; aspect-ratio: 1 / 1; background: #fff; }
 .sm-cart-izq { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: #093b22; }
 .sm-cart-izq svg { width: 26px; height: 26px; flex: none; color: #093b22; }
 .sm-cart-cant { background: #093b22; color: #ffd43b; border-radius: 999px; min-width: 22px; height: 22px; padding: 0 6px; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; }
@@ -980,9 +979,9 @@ export default class App extends React.Component {
     };
     return (
       <div className="sm-sheet-overlay" onClick={quedarse}>
-        <div className="sm-sheet" role="alertdialog" aria-modal="true" aria-label={`Salir de ${this.marca()}`} onClick={(e) => e.stopPropagation()}>
+        <div className="sm-sheet" role="alertdialog" aria-modal="true" aria-label="Salir de Puerto Store" onClick={(e) => e.stopPropagation()}>
           <div className="sm-sheet-head">
-            <h2 className="sm-sheet-title">{this.state.salirFallo ? "Cerrá la pestaña" : `¿Salir de ${this.marca()}?`}</h2>
+            <h2 className="sm-sheet-title">{this.state.salirFallo ? "Cerrá la pestaña" : "¿Salir de Puerto Store?"}</h2>
             <button className="sm-sheet-close" onClick={quedarse} aria-label="Cerrar">✕</button>
           </div>
           <p className="sm-aviso-texto">
@@ -994,7 +993,7 @@ export default class App extends React.Component {
           </p>
           <div className="sm-aviso-btns">
             <div className="sm-sheet-btns">
-              <button className="sm-cart-order" onClick={quedarse}>Seguir en {this.marca()}</button>
+              <button className="sm-cart-order" onClick={quedarse}>Seguir en Puerto Store</button>
               {!this.state.salirFallo && (
                 <button className="sm-sheet-clear" onClick={this.salirDeLaTienda}>Salir</button>
               )}
@@ -1388,25 +1387,17 @@ renderTotalizadorGlobal = () => {
       <div className="sm-page">
         <header className={`sm-hero${NAVIDAD ? " sm-hero--navidad" : ""}`}>
           {NAVIDAD && <span className="sm-nieve" aria-hidden="true" />}
-          {/* Mientras se abre el link de un comercio no se muestra la marca (puede ser exclusivo) */}
           <h1 className="sm-hero-title">
-            {this.state.cargandoLink ? "\u00a0" : this.marca()}
+            Puerto Store
             <span className="sm-hero-sub">Tienda Virtual</span>
           </h1>
 
           <div className="sm-hero-row">
-            {this.state.modoExclusivo && this.state.comercio ? (
-              /* Link exclusivo: la imagen de Puerto Store se cambia por la foto o logo del comercio */
-              this.state.comercio.foto ? (
-                <img className="sm-hero-img sm-hero-img--comercio" src={this.state.comercio.foto} alt={this.state.comercio.nombre} />
-              ) : null
-            ) : !this.state.cargandoLink ? (
-              <img
-                className="sm-hero-img"
-                src={NAVIDAD ? navidadImg : laburantesImg}
-                alt={NAVIDAD ? "Puerto Store Tienda Virtual - Felices Fiestas" : "les Deseamos"}
-              />
-            ) : null}
+            <img
+              className="sm-hero-img"
+              src={NAVIDAD ? navidadImg : laburantesImg}
+              alt={NAVIDAD ? "Puerto Store Tienda Virtual - Felices Fiestas" : "les Deseamos"}
+            />
             <p className="sm-hero-tag">Consultá y hacé tu Pedido{NAVIDAD ? " 🎄" : ""}</p>
           </div>
         </header>
@@ -1510,7 +1501,6 @@ renderTotalizadorGlobal = () => {
     try { window.history.replaceState({ ...(window.history.state || {}), smIdx: 0 }, "", window.location.href); } catch (e) { /* sin historial */ }
     window.addEventListener("pointerup", this.reponerAtras, true);
     window.addEventListener("keydown", this.reponerAtras, true);
-    try { if (!this.state.cargandoLink) document.title = this.marca(); } catch (e) { /* sin título */ }
     if (this.state.cargandoLink) this.abrirComercioDelLink();
     else this.sincronizarDireccion();
     // Se anota que ya se mostró: en esta visita se sigue viendo, desde la próxima ya no
@@ -1550,8 +1540,6 @@ renderTotalizadorGlobal = () => {
   componentDidUpdate(prev, prevState) {
     const s = this.state;
     if (s.comercio !== prevState.comercio && !s.cargandoLink) this.sincronizarDireccion();
-    // Título de la pestaña: el nombre del comercio con link exclusivo
-    try { document.title = this.state.cargandoLink ? "" : this.marca(); } catch (e) { /* sin título */ }
     // Sin comercio no hay modo exclusivo (se volvió a la tienda completa)
     if (!s.comercio && s.modoExclusivo) this.setState({ modoExclusivo: false });
     if (s.comercio !== prevState.comercio || s.carrito !== prevState.carrito || s.pedidoPendiente !== prevState.pedidoPendiente) {
@@ -1573,9 +1561,6 @@ renderTotalizadorGlobal = () => {
   };
 
   alCambiarHash = () => this.forceUpdate();
-
-  // Nombre que se muestra como marca: con link exclusivo, el del comercio; si no, Puerto Store
-  marca = () => (this.state.modoExclusivo && this.state.comercio ? this.state.comercio.nombre : "Puerto Store");
 
   render() {
     const esPropietario = window.location.hash === "#propietario";
