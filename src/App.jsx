@@ -954,8 +954,11 @@ export default class App extends React.Component {
       try { window.close(); } catch (e) { /* el navegador no lo permite */ }
       setTimeout(() => {
         if (document.visibilityState === "hidden") return;
-        this.saliendo = false;
-        window.addEventListener("popstate", this.alVolverAtras);
+        // La tienda es la primera página de la pestaña (pasa al abrirla desde WhatsApp o Instagram):
+        // el navegador no deja salir solo. Se vuelve a la entrada de la tienda sin interceptar más el
+        // botón atrás: el próximo "atrás" del celular sí sale (vuelve a la app de donde vino).
+        try { if (this.idxAtras > 0) window.history.go(-this.idxAtras); } catch (e) { /* sin historial */ }
+        this.idxAtras = 0;
         this.setState({ salirFallo: true });
       }, 300);
     }, 600);
@@ -973,6 +976,12 @@ export default class App extends React.Component {
     const { cantidad } = this.obtenerResumenCarrito();
     const quedarse = () => {
       const volver = this.state.volverAlSeguir && !this.state.salirFallo;
+      if (this.state.salirFallo) {
+        // Decidió quedarse: se vuelve a proteger el botón atrás
+        this.saliendo = false;
+        window.removeEventListener("popstate", this.alVolverAtras);
+        window.addEventListener("popstate", this.alVolverAtras);
+      }
       this.setState({ mostrarSalir: false, salirFallo: false, volverAlSeguir: false }, () => {
         if (volver) this.ejecutarPasoAtras();
       });
@@ -981,12 +990,12 @@ export default class App extends React.Component {
       <div className="sm-sheet-overlay" onClick={quedarse}>
         <div className="sm-sheet" role="alertdialog" aria-modal="true" aria-label="Salir de Puerto Store" onClick={(e) => e.stopPropagation()}>
           <div className="sm-sheet-head">
-            <h2 className="sm-sheet-title">{this.state.salirFallo ? "Cerrá la pestaña" : "¿Salir de Puerto Store?"}</h2>
+            <h2 className="sm-sheet-title">{this.state.salirFallo ? "Último paso para salir" : "¿Salir de Puerto Store?"}</h2>
             <button className="sm-sheet-close" onClick={quedarse} aria-label="Cerrar">✕</button>
           </div>
           <p className="sm-aviso-texto">
             {this.state.salirFallo
-              ? "Tu navegador no deja salir desde acá. Para salir, cerrá esta pestaña."
+              ? "Tocá una vez más el botón atrás del celular (◁ o el gesto de volver) y salís."
               : cantidad > 0
                 ? `Tenés ${cantidad} ${cantidad === 1 ? "producto" : "productos"} en el carrito. Si salís, queda guardado unas horas por si volvés.`
                 : "Si salís, vas a dejar la tienda."}

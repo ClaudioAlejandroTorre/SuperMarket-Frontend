@@ -138,7 +138,7 @@ export function ProductoCard({ item, carrito, onAgregarUnidad, onQuitarUnidad, r
 }
 
 
-// Fila compacta (lista de un rubro): foto chica, nombre, una línea de descripción, precio y carrito.
+// Fila compacta (lista de un rubro): foto chica, nombre, hasta 3 líneas de descripción, precio y carrito.
 // Al tocar la foto se ve en grande.
 export function ProductoFila({ item, carrito, onAgregarUnidad, onQuitarUnidad, resaltar }) {
   const [fotoGrande, setFotoGrande] = React.useState(false);
@@ -204,7 +204,7 @@ export const CSS_FILA = `
 .sm-fila-foto--default { object-fit: contain; padding: 10px; box-sizing: border-box; }
 .sm-fila-txt { flex: 1; min-width: 0; }
 .sm-fila-txt h3 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 15px; line-height: 1.2; }
-.sm-fila-txt p { margin: 2px 0 3px; font-size: 12.5px; color: var(--apagado); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sm-fila-txt p { margin: 2px 0 3px; font-size: 12.5px; line-height: 1.3; color: var(--apagado); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .sm-fila-txt strong { font-size: 15px; color: var(--hoja-oscuro); }
 .sm-add.sm-add--fila { min-width: 48px; width: 48px; height: 44px; padding: 0; align-self: center; flex: none; }
 .sm-fila-qty { display: flex; align-items: center; gap: 4px; flex: none; }
