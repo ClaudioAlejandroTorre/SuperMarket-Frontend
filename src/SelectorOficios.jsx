@@ -174,10 +174,22 @@ export default class SelectorOficios extends React.Component {
     }
   };
 
+  // Al abrir los rubros, el botón "Ver Rubros" sube hasta arriba de la pantalla:
+  // así la lista queda a la vista sin tener que deslizar el dedo.
+  rubrosRef = React.createRef();
+  subirRubros = () => {
+    requestAnimationFrame(() => {
+      const boton = this.rubrosRef.current;
+      if (!boton) return;
+      const y = boton.getBoundingClientRect().top + window.scrollY - 8;
+      try { window.scrollTo({ top: Math.max(0, y), behavior: "smooth" }); } catch (e) { window.scrollTo(0, Math.max(0, y)); }
+    });
+  };
+
   // "Ver Rubros": abre o cierra la lista de rubros del comercio (se pide una sola vez)
   alternarRubros = async () => {
     const abrir = !this.state.verRubros;
-    this.setState({ verRubros: abrir });
+    this.setState({ verRubros: abrir }, () => { if (abrir) this.subirRubros(); });
     if (!abrir || this.state.cargandoRubros) return;
     if (this.state.rubrosComercio !== null && !this.state.errorRubros) return;
     this.setState({ cargandoRubros: true, errorRubros: false });
@@ -185,7 +197,9 @@ export default class SelectorOficios extends React.Component {
       const respuesta = await fetch(`${API_URL}/comercios/${this.props.comercioId}/rubros`);
       if (!respuesta.ok) throw new Error("Error al obtener los rubros");
       const datos = await respuesta.json();
-      this.setState({ rubrosComercio: datos.rubros || [], cargandoRubros: false });
+      this.setState({ rubrosComercio: datos.rubros || [], cargandoRubros: false }, () => {
+        if (this.state.verRubros) this.subirRubros();
+      });
     } catch (error) {
       console.log("Error al cargar rubros:", error);
       this.setState({ cargandoRubros: false, errorRubros: true });
@@ -255,7 +269,7 @@ export default class SelectorOficios extends React.Component {
             <style>{CSS_RUBROS}</style>
             {/* Botón de Promociones (lo pasa App.jsx), arriba de "Ver Rubros" para que la lista de rubros quede pegada a su botón */}
             {this.props.debajoDeRubros && <div className="sm-promos-junto">{this.props.debajoDeRubros}</div>}
-            <button type="button" className="sm-rubros-link" onClick={this.alternarRubros} aria-expanded={this.state.verRubros}>
+            <button ref={this.rubrosRef} type="button" className="sm-rubros-link" onClick={this.alternarRubros} aria-expanded={this.state.verRubros}>
               <span>📂 {this.state.verRubros ? "Ocultar Rubros" : "Ver Rubros"}</span>
               <span aria-hidden="true" className={`sm-rubros-flecha${this.state.verRubros ? " sm-rubros-flecha--abierta" : ""}`}>›</span>
             </button>
