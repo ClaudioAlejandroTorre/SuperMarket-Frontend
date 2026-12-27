@@ -773,6 +773,24 @@ const slugDeLaDireccion = () => {
   }
 };
 
+// "Salir" puede caer en otra página de Puerto Store de la misma pestaña (si antes se entró varias
+// veces). Se deja una marca por unos segundos para que esa página siga saliendo sola.
+const CLAVE_SALIENDO = "sm_saliendo";
+const saliendoReciente = () => {
+  try {
+    const t = Number(sessionStorage.getItem(CLAVE_SALIENDO) || 0);
+    return t > 0 && Date.now() - t < 4000;
+  } catch (e) {
+    return false;
+  }
+};
+const marcarSaliendo = (si) => {
+  try {
+    if (si) sessionStorage.setItem(CLAVE_SALIENDO, String(Date.now()));
+    else sessionStorage.removeItem(CLAVE_SALIENDO);
+  } catch (e) { /* sin almacenamiento */ }
+};
+
 export default class App extends React.Component {
   constructor(props) {
     super(props);
@@ -806,6 +824,7 @@ export default class App extends React.Component {
     }
     // Se entró por un link y no se recuperó ese comercio: se lo busca en el servidor
     if (this.slugInicial && !estado.comercio) estado.cargandoLink = true;
+    estado.cerrando = saliendoReciente(); // se llegó acá saliendo: no se muestra la tienda
     this.state = estado;
   }
 
@@ -945,6 +964,7 @@ export default class App extends React.Component {
 
   salirDeLaTienda = () => {
     this.saliendo = true;
+    marcarSaliendo(true);
     window.removeEventListener("popstate", this.alVolverAtras);
     // Se saltean las entradas de reserva y la de la tienda: se vuelve a la página anterior
     try { window.history.go(-(this.idxAtras + 1)); } catch (e) { /* sin historial */ }
@@ -954,12 +974,9 @@ export default class App extends React.Component {
       try { window.close(); } catch (e) { /* el navegador no lo permite */ }
       setTimeout(() => {
         if (document.visibilityState === "hidden") return;
-        // La tienda es la primera página de la pestaña (pasa al abrirla desde WhatsApp o Instagram):
-        // el navegador no deja salir solo. Se vuelve a la entrada de la tienda sin interceptar más el
-        // botón atrás: el próximo "atrás" del celular sí sale (vuelve a la app de donde vino).
-        try { if (this.idxAtras > 0) window.history.go(-this.idxAtras); } catch (e) { /* sin historial */ }
-        this.idxAtras = 0;
-        this.setState({ salirFallo: true });
+        // La tienda es la primera página de la pestaña: el navegador no deja cerrarla.
+        // Se sale yendo a Google (la página de la tienda se reemplaza, no queda para "atrás").
+        this.irAGoogle();
       }, 300);
     }, 600);
   };
@@ -978,6 +995,7 @@ export default class App extends React.Component {
       const volver = this.state.volverAlSeguir && !this.state.salirFallo;
       if (this.state.salirFallo) {
         // Decidió quedarse: se vuelve a proteger el botón atrás
+        marcarSaliendo(false);
         this.saliendo = false;
         window.removeEventListener("popstate", this.alVolverAtras);
         window.addEventListener("popstate", this.alVolverAtras);
@@ -1396,9 +1414,17 @@ renderTotalizadorGlobal = () => {
       <div className="sm-page">
         <header className={`sm-hero${NAVIDAD ? " sm-hero--navidad" : ""}`}>
           {NAVIDAD && <span className="sm-nieve" aria-hidden="true" />}
+          {/* Link exclusivo: el comercio es el protagonista y Puerto Store queda debajo, en chico.
+              Mientras se abre un link no se muestra nada, para que no cambie el título de golpe. */}
           <h1 className="sm-hero-title">
-            Puerto Store
-            <span className="sm-hero-sub">Tienda Virtual</span>
+            {this.state.cargandoLink
+              ? "\u00a0"
+              : this.state.modoExclusivo && this.state.comercio
+                ? this.state.comercio.nombre
+                : "Puerto Store"}
+            <span className="sm-hero-sub">
+              {this.state.modoExclusivo && this.state.comercio ? "Tienda Virtual en Puerto Store" : "Tienda Virtual"}
+            </span>
           </h1>
 
           <div className="sm-hero-row">
@@ -1510,6 +1536,7 @@ renderTotalizadorGlobal = () => {
     try { window.history.replaceState({ ...(window.history.state || {}), smIdx: 0 }, "", window.location.href); } catch (e) { /* sin historial */ }
     window.addEventListener("pointerup", this.reponerAtras, true);
     window.addEventListener("keydown", this.reponerAtras, true);
+    if (this.state.cerrando) { this.seguirSaliendo(); return; }
     if (this.state.cargandoLink) this.abrirComercioDelLink();
     else this.sincronizarDireccion();
     // Se anota que ya se mostró: en esta visita se sigue viendo, desde la próxima ya no
@@ -1566,13 +1593,44 @@ renderTotalizadorGlobal = () => {
   }
 
   alMostrarPagina = (e) => {
-    if (e.persisted) this.saliendo = false;
+    if (!e.persisted) return;
+    // Página restaurada del historial: si se venía saliendo, se sigue saliendo
+    if (saliendoReciente()) { this.setState({ cerrando: true }); this.seguirSaliendo(); return; }
+    this.saliendo = false;
+  };
+
+  // Se llegó a otra página de Puerto Store mientras se salía: se sigue hacia atrás.
+  // Si ya no hay páginas anteriores, se pide un último toque del botón atrás del celular.
+  seguirSaliendo = () => {
+    this.saliendo = true;
+    marcarSaliendo(true);
+    window.removeEventListener("popstate", this.alVolverAtras);
+    this.idxAtras = 0;
+    try { window.history.go(-1); } catch (e) { /* sin historial */ }
+    setTimeout(() => {
+      if (document.visibilityState === "hidden") return;
+      this.irAGoogle(); // ya no hay páginas anteriores: se sale a Google
+    }, 900);
+  };
+
+  irAGoogle = () => {
+    this.saliendo = true;
+    marcarSaliendo(false);
+    try { window.location.replace("https://www.google.com/"); } catch (e) { window.location.href = "https://www.google.com/"; }
   };
 
   alCambiarHash = () => this.forceUpdate();
 
   render() {
     const esPropietario = window.location.hash === "#propietario";
+    if (this.state.cerrando) {
+      return (
+        <>
+          <style>{GLOBAL_CSS}</style>
+          <div className="sm-block" style={{ marginTop: 60 }}><p className="sm-status--muted">Saliendo…</p></div>
+        </>
+      );
+    }
     return (
       <>
         <style>{GLOBAL_CSS}</style>
