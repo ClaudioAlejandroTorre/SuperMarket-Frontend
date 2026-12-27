@@ -6,9 +6,12 @@ import Propietario from "./Propietario";
 import { API_URL } from "./config";
 import laburantesImg from "./assets/Laburantes.png";
 import navidadImg from "./assets/navidad.png";
+import anioNuevoImg from "./assets/anio-nuevo.svg";
 
 // Portada navideña: poner en false para volver a la imagen y colores de siempre.
-const NAVIDAD = true;
+const NAVIDAD = false;
+// Año Nuevo: se muestra hasta el 15/01/2027 inclusive (hora de Argentina); después vuelve sola la imagen de siempre
+const ANIO_NUEVO = Date.now() < new Date("2027-01-16T00:00:00-03:00").getTime();
 import Promos from "./Promos";
 import ComoComprar from "./ComoComprar";
 import Opi from "./Opi";
@@ -157,6 +160,13 @@ button { -webkit-tap-highlight-color: transparent; }
   to   { transform: translateY(220px); }
 }
 .sm-hero--navidad .sm-hero-img { box-shadow: 0 0 0 3px #ffd43b, 0 12px 28px -10px rgba(0,0,0,.5); }
+/* Año Nuevo: azul noche que termina en verde (la imagen trae las copas brindando) */
+.sm-hero--anio {
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.10) 0%, rgba(255,255,255,0) 60%),
+    linear-gradient(165deg, #0c1d4a 0%, #1b2f6b 45%, #0b4a2b 100%);
+}
+.sm-hero--anio .sm-hero-img { box-shadow: 0 0 0 3px #ffd43b, 0 12px 28px -10px rgba(0,0,0,.5); }
 
 @keyframes sm-entrada {
   from { opacity: 0; transform: translateY(14px); }
@@ -1412,7 +1422,7 @@ renderTotalizadorGlobal = () => {
 
     return (
       <div className="sm-page">
-        <header className={`sm-hero${NAVIDAD ? " sm-hero--navidad" : ""}`}>
+        <header className={`sm-hero${NAVIDAD ? " sm-hero--navidad" : ANIO_NUEVO ? " sm-hero--anio" : ""}`}>
           {NAVIDAD && <span className="sm-nieve" aria-hidden="true" />}
           {/* Link exclusivo: el comercio es el protagonista y Puerto Store queda debajo, en chico.
               Mientras se abre un link no se muestra nada, para que no cambie el título de golpe. */}
@@ -1430,10 +1440,10 @@ renderTotalizadorGlobal = () => {
           <div className="sm-hero-row">
             <img
               className="sm-hero-img"
-              src={NAVIDAD ? navidadImg : laburantesImg}
-              alt={NAVIDAD ? "Puerto Store Tienda Virtual - Felices Fiestas" : "les Deseamos"}
+              src={NAVIDAD ? navidadImg : ANIO_NUEVO ? anioNuevoImg : laburantesImg}
+              alt={NAVIDAD ? "Puerto Store Tienda Virtual - Felices Fiestas" : ANIO_NUEVO ? "Puerto Store Tienda Virtual - Feliz 2027" : "les Deseamos"}
             />
-            <p className="sm-hero-tag">Consultá y hacé tu Pedido{NAVIDAD ? " 🎄" : ""}</p>
+            <p className="sm-hero-tag">Consultá y hacé tu Pedido{NAVIDAD ? " 🎄" : ANIO_NUEVO ? " 🥂" : ""}</p>
           </div>
         </header>
 
