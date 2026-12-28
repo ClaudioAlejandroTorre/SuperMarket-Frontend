@@ -1,5 +1,6 @@
 import React from "react";
 import { API_URL } from "./config";
+import { totalPromo, etiquetaPromo, precioPromoTexto, pesos } from "./Promos";
 
 // Panel del comercio. Se abre con  https://TU-WEB/#propietario
 // Usa las variables de color de la hoja global que inyecta App.jsx.
@@ -961,16 +962,46 @@ class PanelComercio extends React.Component {
 // ---------- Promociones del comercio ----------
 const MAX_PROMOS = 6;
 
+// Tipos de promo (la misma regla la aplica el servidor al cobrar)
+const TIPOS_PROMO = [
+  { id: "precio", texto: "Precio especial" },
+  { id: "descuento", texto: "% de descuento" },
+  { id: "nxm", texto: "Llevá N y pagá M (2x1, 3x2…)" },
+  { id: "segunda", texto: "% de descuento en la 2.ª unidad" },
+  { id: "combo", texto: "Combo: N unidades por un precio" },
+];
+const VALORES_INICIALES = {
+  precio: ["", ""], descuento: ["20", ""], nxm: ["3", "2"], segunda: ["50", ""], combo: ["6", ""],
+};
+const numero = (x) => {
+  const n = parseFloat(String(x == null ? "" : x).replace(",", "."));
+  return Number.isFinite(n) ? n : null;
+};
+const tituloAutomatico = (tipo, v1, v2, producto) => {
+  if (!producto) return "";
+  const p = { tipo, v1: numero(v1), v2: numero(v2) };
+  if (tipo === "precio") return `${producto} a ${pesos(p.v1).replace("$ ", "$")}`.slice(0, 60);
+  if (tipo === "segunda") return `${etiquetaPromo(p)}: ${producto}`.slice(0, 60);
+  if (tipo === "combo") return `Combo: ${p.v1} ${producto} por ${pesos(p.v2).replace("$ ", "$")}`.slice(0, 60);
+  return `${etiquetaPromo(p)} en ${producto}`.slice(0, 60);
+};
+
 class TarjetaPromo extends React.Component {
   constructor(props) {
     super(props);
     const p = props.promo || {};
     this.inputArchivo = React.createRef();
+    const tipo = p.tipo || "precio";
     this.state = {
       titulo: p.titulo || "",
+      tituloManual: !!props.promo, // una promo ya guardada conserva su título
       texto: p.texto || "",
       hasta: p.hasta || "",
       activa: p.activa !== false,
+      trabajadorId: p.trabajador_id ? String(p.trabajador_id) : "",
+      tipo,
+      v1: p.v1 != null ? String(p.v1) : VALORES_INICIALES[tipo][0],
+      v2: p.v2 != null ? String(p.v2) : VALORES_INICIALES[tipo][1],
       archivo: null,
       vista: null,
       guardando: false,
@@ -978,6 +1009,25 @@ class TarjetaPromo extends React.Component {
       mensaje: null,
     };
   }
+
+  productoElegido = () =>
+    (this.props.productos || []).find((x) => String(x.id) === String(this.state.trabajadorId)) || null;
+
+  // Cambia producto, tipo o valores y, si el título no se escribió a mano, lo arma solo
+  cambiarRegla = (cambios) => {
+    this.setState((st) => {
+      const nuevo = { ...st, ...cambios, mensaje: null };
+      if (cambios.tipo && cambios.tipo !== st.tipo) {
+        nuevo.v1 = VALORES_INICIALES[cambios.tipo][0];
+        nuevo.v2 = VALORES_INICIALES[cambios.tipo][1];
+      }
+      if (!nuevo.tituloManual) {
+        const prod = (this.props.productos || []).find((x) => String(x.id) === String(nuevo.trabajadorId));
+        nuevo.titulo = tituloAutomatico(nuevo.tipo, nuevo.v1, nuevo.v2, prod ? prod.nombre : "");
+      }
+      return nuevo;
+    });
+  };
 
   componentWillUnmount() {
     if (this.state.vista) URL.revokeObjectURL(this.state.vista);
@@ -993,14 +1043,17 @@ class TarjetaPromo extends React.Component {
 
   guardar = async () => {
     const { promo, pedir, onGuardada } = this.props;
-    const { titulo, texto, hasta, activa, archivo } = this.state;
-    if (!titulo.trim()) {
-      this.setState({ mensaje: { tipo: "error", texto: "⚠️ El título es obligatorio." } });
+    const { titulo, texto, hasta, activa, archivo, trabajadorId, tipo, v1, v2 } = this.state;
+    if (!trabajadorId) {
+      this.setState({ mensaje: { tipo: "error", texto: "⚠️ Elegí el producto de la promoción." } });
       return;
     }
     this.setState({ guardando: true, mensaje: null });
     try {
-      const cuerpo = JSON.stringify({ titulo, texto, hasta, activa });
+      const cuerpo = JSON.stringify({
+        titulo, texto, hasta, activa,
+        trabajador_id: Number(trabajadorId), tipo, v1: numero(v1), v2: numero(v2),
+      });
       const guardada = promo
         ? await pedir(`/propietario/promociones/${promo.id}`, {
             method: "PUT", headers: { "Content-Type": "application/json" }, body: cuerpo,
@@ -1041,10 +1094,20 @@ class TarjetaPromo extends React.Component {
   };
 
   render() {
-    const { promo, onCancelar } = this.props;
-    const { titulo, texto, hasta, activa, vista, guardando, confirmando, mensaje } = this.state;
-    const foto = vista || (promo && promo.foto);
+    const { promo, onCancelar, productos = [] } = this.props;
+    const { titulo, texto, hasta, activa, vista, guardando, confirmando, mensaje, trabajadorId, tipo, v1, v2 } = this.state;
+    const prod = this.productoElegido();
+    const foto = vista || (promo && promo.foto) || (prod && prod.foto);
     const id = promo ? promo.id : "nueva";
+    const base = prod ? numero(prod.precio) || 0 : 0;
+    const regla = { tipo, v1: numero(v1), v2: numero(v2), precio_base: base };
+    // Cantidad de ejemplo para mostrar el ahorro
+    const ejemplo = tipo === "nxm" || tipo === "combo" ? regla.v1 || 1 : tipo === "segunda" ? 2 : 1;
+    const conPromo = base && regla.v1 ? totalPromo(base, ejemplo, regla) : 0;
+    const sinPromo = base * ejemplo;
+    // Productos agrupados por rubro para el desplegable
+    const porRubro = {};
+    productos.forEach((x) => { (porRubro[x.rubro] = porRubro[x.rubro] || []).push(x); });
 
     return (
       <article className={`sm-prop-promo${promo ? "" : " sm-prop-promo--nueva"}`}>
@@ -1076,14 +1139,100 @@ class TarjetaPromo extends React.Component {
         </div>
 
         <div className="sm-prop-promo-campos">
-          <label className="sm-prop-label" htmlFor={`pt-${id}`}>Título (obligatorio) · {titulo.length}/60</label>
+          <label className="sm-prop-label" htmlFor={`pp-${id}`}>1. Producto de la promo</label>
+          <select
+            id={`pp-${id}`}
+            className="sm-prop-campo"
+            value={trabajadorId}
+            onChange={(e) => this.cambiarRegla({ trabajadorId: e.target.value })}
+          >
+            <option value="">Elegí uno de tus productos</option>
+            {Object.keys(porRubro).map((rubro) => (
+              <optgroup key={rubro} label={rubro}>
+                {porRubro[rubro].map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.nombre} — {x.precio ? pesos(numero(x.precio)) : "sin precio"}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+
+          <label className="sm-prop-label" htmlFor={`pk-${id}`}>2. Tipo de promo</label>
+          <select
+            id={`pk-${id}`}
+            className="sm-prop-campo"
+            value={tipo}
+            onChange={(e) => this.cambiarRegla({ tipo: e.target.value })}
+          >
+            {TIPOS_PROMO.map((t) => <option key={t.id} value={t.id}>{t.texto}</option>)}
+          </select>
+
+          <div className="sm-prop-fila">
+            {tipo === "precio" && (
+              <label className="sm-prop-precio">Precio de promo por unidad $
+                <input className="sm-prop-campo" inputMode="decimal" value={v1} placeholder="Ej.: 2990"
+                  onChange={(e) => this.cambiarRegla({ v1: e.target.value })} />
+              </label>
+            )}
+            {tipo === "descuento" && (
+              <label className="sm-prop-precio">Descuento %
+                <input className="sm-prop-campo" inputMode="numeric" value={v1} placeholder="Ej.: 20"
+                  onChange={(e) => this.cambiarRegla({ v1: e.target.value })} />
+              </label>
+            )}
+            {tipo === "nxm" && (
+              <>
+                <label className="sm-prop-precio">Lleva
+                  <input className="sm-prop-campo" style={{ width: 70 }} inputMode="numeric" value={v1}
+                    onChange={(e) => this.cambiarRegla({ v1: e.target.value })} />
+                </label>
+                <label className="sm-prop-precio">Paga
+                  <input className="sm-prop-campo" style={{ width: 70 }} inputMode="numeric" value={v2}
+                    onChange={(e) => this.cambiarRegla({ v2: e.target.value })} />
+                </label>
+              </>
+            )}
+            {tipo === "segunda" && (
+              <label className="sm-prop-precio">Descuento en la 2.ª unidad %
+                <input className="sm-prop-campo" style={{ width: 80 }} inputMode="numeric" value={v1} placeholder="50"
+                  onChange={(e) => this.cambiarRegla({ v1: e.target.value })} />
+              </label>
+            )}
+            {tipo === "combo" && (
+              <>
+                <label className="sm-prop-precio">Cantidad
+                  <input className="sm-prop-campo" style={{ width: 70 }} inputMode="numeric" value={v1}
+                    onChange={(e) => this.cambiarRegla({ v1: e.target.value })} />
+                </label>
+                <label className="sm-prop-precio">Precio total $
+                  <input className="sm-prop-campo" inputMode="decimal" value={v2} placeholder="Ej.: 13000"
+                    onChange={(e) => this.cambiarRegla({ v2: e.target.value })} />
+                </label>
+              </>
+            )}
+          </div>
+
+          {prod && base > 0 && conPromo > 0 && (
+            <p className="sm-prop-ok" style={{ fontWeight: 700 }}>
+              Precio normal {pesos(base)} c/u → <span>{precioPromoTexto(regla)}</span>
+              {conPromo < sinPromo && (
+                <> · {ejemplo} {ejemplo === 1 ? "unidad" : "unidades"}: {pesos(conPromo)} (ahorra {pesos(sinPromo - conPromo)})</>
+              )}
+            </p>
+          )}
+          {prod && !(base > 0) && (
+            <p className="sm-prop-error">Este producto no tiene precio: cargale el precio en "Productos" antes de hacer la promo.</p>
+          )}
+
+          <label className="sm-prop-label" htmlFor={`pt-${id}`}>Título · {titulo.length}/60 (se arma solo; podés cambiarlo)</label>
           <input
             id={`pt-${id}`}
             className="sm-prop-campo"
             maxLength={60}
-            placeholder="Ej.: 2x1 en yerbas"
+            placeholder="Se completa al elegir producto y tipo"
             value={titulo}
-            onChange={(e) => this.setState({ titulo: e.target.value, mensaje: null })}
+            onChange={(e) => this.setState({ titulo: e.target.value, tituloManual: e.target.value.trim() !== "", mensaje: null })}
           />
           <label className="sm-prop-label" htmlFor={`px-${id}`}>Texto · {texto.length}/200</label>
           <textarea
@@ -1155,7 +1304,7 @@ class TarjetaPromo extends React.Component {
 }
 
 class PanelPromos extends React.Component {
-  state = { promos: [], cargando: true, error: "", nueva: false };
+  state = { promos: [], productos: [], cargando: true, error: "", nueva: false };
 
   componentDidMount() {
     this.cargar();
@@ -1164,8 +1313,11 @@ class PanelPromos extends React.Component {
   cargar = async () => {
     this.setState({ cargando: true, error: "" });
     try {
-      const datos = await this.props.pedir("/propietario/promociones");
-      this.setState({ promos: datos.promociones || [], cargando: false });
+      const [datos, prods] = await Promise.all([
+        this.props.pedir("/propietario/promociones"),
+        this.props.pedir("/propietario/productos"),
+      ]);
+      this.setState({ promos: datos.promociones || [], productos: (prods && prods.productos) || [], cargando: false });
     } catch (e) {
       if (e.message !== "Sesión vencida") this.setState({ cargando: false, error: "No se pudieron cargar tus promociones." });
     }
@@ -1181,7 +1333,7 @@ class PanelPromos extends React.Component {
   quitada = (id) => this.setState((st) => ({ promos: st.promos.filter((p) => p.id !== id) }));
 
   render() {
-    const { promos, cargando, error, nueva } = this.state;
+    const { promos, productos, cargando, error, nueva } = this.state;
     const { pedir, comercioNombre } = this.props;
 
     if (cargando) {
@@ -1217,6 +1369,7 @@ class PanelPromos extends React.Component {
         {nueva && (
           <TarjetaPromo
             promo={null}
+            productos={productos}
             pedir={pedir}
             comercioNombre={comercioNombre}
             onGuardada={this.guardada}
@@ -1228,7 +1381,7 @@ class PanelPromos extends React.Component {
           <div className="sm-empty" style={{ padding: "30px 16px" }}>
             <span style={{ fontSize: 40 }}>📣</span>
             <strong>Todavía no tenés promociones</strong>
-            <p style={{ margin: "6px 0 0" }}>Creá una con una foto atractiva: aparece en la portada de la tienda.</p>
+            <p style={{ margin: "6px 0 0" }}>Elegí un producto y el tipo de promo: tus clientes la agregan al carrito con su precio.</p>
           </div>
         )}
 
@@ -1236,6 +1389,7 @@ class PanelPromos extends React.Component {
           <TarjetaPromo
             key={p.id}
             promo={p}
+            productos={productos}
             pedir={pedir}
             comercioNombre={comercioNombre}
             onGuardada={this.guardada}

@@ -12,7 +12,7 @@ import anioNuevoImg from "./assets/anio-nuevo.svg";
 const NAVIDAD = false;
 // Año Nuevo: se muestra hasta el 15/01/2027 inclusive (hora de Argentina); después vuelve sola la imagen de siempre
 const ANIO_NUEVO = Date.now() < new Date("2027-01-16T00:00:00-03:00").getTime();
-import Promos from "./Promos";
+import Promos, { totalPromo, etiquetaPromo } from "./Promos";
 import ComoComprar from "./ComoComprar";
 import Opi from "./Opi";
 import { Terminos, PieTerminos } from "./Terminos"; // Ajusta la ruta si está en otra carpeta, ej: './components/Opi'
@@ -513,6 +513,7 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 
 .sm-cart-ver { color: var(--tomate-oscuro); }
+.sm-line-antes { display: block; font-size: 12px; font-weight: 600; color: var(--apagado); text-align: right; }
 .sm-cart-izq { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: #093b22; }
 .sm-cart-izq svg { width: 26px; height: 26px; flex: none; color: #093b22; }
 .sm-cart-cant { background: #093b22; color: #ffd43b; border-radius: 999px; min-width: 22px; height: 22px; padding: 0 6px; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; }
@@ -847,10 +848,35 @@ export default class App extends React.Component {
     return id;
   };
 
+  // Subtotal de una línea del carrito: las promos se cobran con su regla (3x2, 2.ª unidad, combo...)
+  subtotalItem = (p) => (p.esPromo ? totalPromo(p.precio, p.cantidad, p.promo) : p.precio * p.cantidad);
+
+  // Agrega una unidad de una promoción (cada promo es una línea propia del carrito)
+  agregarPromo = (promo) => {
+    this.setState((prev) => {
+      const nuevoCarrito = { ...prev.carrito };
+      const key = `promo_${promo.id}`;
+      if (nuevoCarrito[key]) {
+        nuevoCarrito[key] = { ...nuevoCarrito[key], cantidad: Math.min(99, nuevoCarrito[key].cantidad + 1) };
+      } else {
+        nuevoCarrito[key] = {
+          keyGlobal: key, uid: key, esPromo: true, promoId: promo.id, idt: promo.trabajador_id,
+          nombre: promo.producto, servicio: `🔥 Promo ${etiquetaPromo(promo)}`,
+          precio: Number(promo.precio_base) || 0,
+          promo: { tipo: promo.tipo, v1: promo.v1, v2: promo.v2 },
+          cantidad: 1,
+        };
+      }
+      return { carrito: nuevoCarrito };
+    });
+  };
+
+  quitarPromo = (promo) => this.quitarUnidadCarrito({ keyGlobal: `promo_${promo.id}` });
+
   agregarUnidadCarrito = (item) => {
     this.setState((prev) => {
       const nuevoCarrito = { ...prev.carrito };
-      const key = `${item.servicio}_${item.uid}`;
+      const key = item.keyGlobal || `${item.servicio}_${item.uid}`;
       const precio = parseFloat(String(item.precio).replace(/[^0-9.-]+/g, "")) || 0;
       if (nuevoCarrito[key]) {
         nuevoCarrito[key] = { ...nuevoCarrito[key], cantidad: nuevoCarrito[key].cantidad + 1 };
@@ -868,7 +894,7 @@ export default class App extends React.Component {
   quitarUnidadCarrito = (item) => {
     this.setState((prev) => {
       const nuevoCarrito = { ...prev.carrito };
-      const key = `${item.servicio}_${item.uid}`;
+      const key = item.keyGlobal || `${item.servicio}_${item.uid}`;
       if (!nuevoCarrito[key]) return null;
       if (nuevoCarrito[key].cantidad > 1) {
         nuevoCarrito[key] = { ...nuevoCarrito[key], cantidad: nuevoCarrito[key].cantidad - 1 };
@@ -1078,7 +1104,7 @@ export default class App extends React.Component {
   obtenerResumenCarrito = () => {
     const items = Object.values(this.state.carrito);
     const cantidad = items.reduce((acc, p) => acc + p.cantidad, 0);
-    const total = items.reduce((acc, p) => acc + p.precio * p.cantidad, 0);
+    const total = Math.round(items.reduce((acc, p) => acc + this.subtotalItem(p), 0) * 100) / 100;
     return { cantidad, total, items };
   };
 
@@ -1129,7 +1155,9 @@ export default class App extends React.Component {
         body: JSON.stringify({
           comercio_id: comercio.id,
           id_android: `${this.getWebDeviceId()}-NAVEGADOR`,
-          items: items.map((p) => ({ trabajador_id: p.idt, cantidad: p.cantidad })),
+          items: items.map((p) =>
+            p.esPromo ? { promo_id: p.promoId, cantidad: p.cantidad } : { trabajador_id: p.idt, cantidad: p.cantidad }
+          ),
         }),
       });
 
@@ -1233,7 +1261,10 @@ export default class App extends React.Component {
                     </div>
                   </div>
                   <div className="sm-line-sub">
-                    $ {(p.precio * p.cantidad).toLocaleString("es-AR")}
+                    {p.esPromo && this.subtotalItem(p) < p.precio * p.cantidad && (
+                      <s className="sm-line-antes">$ {(p.precio * p.cantidad).toLocaleString("es-AR")}</s>
+                    )}
+                    $ {this.subtotalItem(p).toLocaleString("es-AR", { maximumFractionDigits: 2 })}
                   </div>
                 </div>
               </li>
@@ -1329,7 +1360,13 @@ renderTotalizadorGlobal = () => {
             <p>Promociones vigentes de {this.state.comercio?.nombre}</p>
           </div>
 
-          <Promos comercio={this.state.comercio} modo="pagina" />
+          <Promos
+            comercio={this.state.comercio}
+            modo="pagina"
+            carrito={this.state.carrito}
+            onAgregar={this.agregarPromo}
+            onQuitar={this.quitarPromo}
+          />
           {this.renderTotalizadorGlobal()}
         </div>
       );
