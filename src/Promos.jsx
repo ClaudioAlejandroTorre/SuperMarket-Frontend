@@ -153,7 +153,8 @@ export default class Promos extends React.Component {
 
   renderTarjeta = (p, i) => {
     const { carrito, onAgregar, onQuitar } = this.props;
-    const enCarrito = carrito ? carrito[`promo_${p.id}`] : null;
+    // Misma línea del carrito que el producto (la promo se aplica sola al cobrar)
+    const enCarrito = carrito ? carrito[`${p.rubro}_${p.trabajador_id}`] : null;
     const cantidad = enCarrito ? enCarrito.cantidad : 0;
     const falta = faltanParaPromo(cantidad, p);
     return (

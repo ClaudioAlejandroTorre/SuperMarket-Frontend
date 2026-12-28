@@ -12,7 +12,7 @@ import anioNuevoImg from "./assets/anio-nuevo.svg";
 const NAVIDAD = false;
 // Año Nuevo: se muestra hasta el 15/01/2027 inclusive (hora de Argentina); después vuelve sola la imagen de siempre
 const ANIO_NUEVO = Date.now() < new Date("2027-01-16T00:00:00-03:00").getTime();
-import Promos, { totalPromo, etiquetaPromo } from "./Promos";
+import Promos, { totalPromo, etiquetaPromo, faltanParaPromo } from "./Promos";
 import ComoComprar from "./ComoComprar";
 import Opi from "./Opi";
 import { Terminos, PieTerminos } from "./Terminos"; // Ajusta la ruta si está en otra carpeta, ej: './components/Opi'
@@ -513,6 +513,7 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 
 .sm-cart-ver { color: var(--tomate-oscuro); }
+.sm-line-falta { font-size: 12.5px; font-weight: 700; color: var(--tomate-oscuro); margin-top: 2px; }
 .sm-line-antes { display: block; font-size: 12px; font-weight: 600; color: var(--apagado); text-align: right; }
 .sm-cart-izq { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: #093b22; }
 .sm-cart-izq svg { width: 26px; height: 26px; flex: none; color: #093b22; }
@@ -819,6 +820,7 @@ export default class App extends React.Component {
       volverAlSeguir: false, // al elegir "Seguir", volver a la pantalla anterior
       mostrarSalir: false,   // aviso "¿Querés salir de Puerto Store?"
       salirFallo: false,     // el navegador no dejó salir solo: se pide cerrar la pestaña
+      promosComercio: {},    // promociones vigentes del comercio, por producto
       cargandoLink: false,   // se entró por el link de un comercio y se lo está buscando
       modoExclusivo: false,  // se entró por el link de un comercio con "link exclusivo": no se ven otros comercios
     };
@@ -848,30 +850,41 @@ export default class App extends React.Component {
     return id;
   };
 
-  // Subtotal de una línea del carrito: las promos se cobran con su regla (3x2, 2.ª unidad, combo...)
-  subtotalItem = (p) => (p.esPromo ? totalPromo(p.precio, p.cantidad, p.promo) : p.precio * p.cantidad);
-
-  // Agrega una unidad de una promoción (cada promo es una línea propia del carrito)
-  agregarPromo = (promo) => {
-    this.setState((prev) => {
-      const nuevoCarrito = { ...prev.carrito };
-      const key = `promo_${promo.id}`;
-      if (nuevoCarrito[key]) {
-        nuevoCarrito[key] = { ...nuevoCarrito[key], cantidad: Math.min(99, nuevoCarrito[key].cantidad + 1) };
-      } else {
-        nuevoCarrito[key] = {
-          keyGlobal: key, uid: key, esPromo: true, promoId: promo.id, idt: promo.trabajador_id,
-          nombre: promo.producto, servicio: `🔥 Promo ${etiquetaPromo(promo)}`,
-          precio: Number(promo.precio_base) || 0,
-          promo: { tipo: promo.tipo, v1: promo.v1, v2: promo.v2 },
-          cantidad: 1,
-        };
-      }
-      return { carrito: nuevoCarrito };
-    });
+  // Promociones vigentes del comercio elegido, por producto: la promo se aplica sola al producto,
+  // se agregue desde el buscador, un rubro o la página de promociones (el servidor hace lo mismo).
+  cargarPromosComercio = async (comercio) => {
+    if (!comercio) { this.setState({ promosComercio: {} }); return; }
+    try {
+      const res = await fetch(`${API_URL}/promociones/?comercio_id=${comercio.id}`);
+      const datos = await res.json();
+      if (!this.state.comercio || this.state.comercio.id !== comercio.id) return;
+      const mapa = {};
+      (datos.promociones || []).forEach((p) => {
+        if (p.trabajador_id && !mapa[p.trabajador_id]) mapa[p.trabajador_id] = p; // la más nueva primero
+      });
+      this.setState({ promosComercio: mapa });
+    } catch (e) { /* sin conexión: se cobra a precio normal y el servidor corrige */ }
   };
 
-  quitarPromo = (promo) => this.quitarUnidadCarrito({ keyGlobal: `promo_${promo.id}` });
+  promoDe = (p) => (p.esPromo ? p.promo : (this.state.promosComercio || {})[p.idt]) || null;
+
+  // Subtotal de una línea del carrito: con promo, su regla (3x2, 2.ª unidad, combo...).
+  // Si con esa cantidad la promo todavía no rinde (ej. 1 unidad en un 3x2), va a precio normal.
+  subtotalItem = (p) => {
+    const normal = p.precio * p.cantidad;
+    const promo = this.promoDe(p);
+    if (!promo) return normal;
+    return Math.min(normal, totalPromo(p.precio, p.cantidad, promo));
+  };
+
+  // "Agregar" desde una promoción: suma una unidad del producto (misma línea que desde el buscador)
+  agregarPromo = (promo) =>
+    this.agregarUnidadCarrito({
+      uid: `${promo.trabajador_id}`, idt: promo.trabajador_id, nombre: promo.producto, penales: "",
+      precio: promo.precio_base, servicio: promo.rubro,
+    });
+
+  quitarPromo = (promo) => this.quitarUnidadCarrito({ keyGlobal: `${promo.rubro}_${promo.trabajador_id}` });
 
   agregarUnidadCarrito = (item) => {
     this.setState((prev) => {
@@ -1235,8 +1248,13 @@ export default class App extends React.Component {
                 <div className="sm-line-info">
                   <div className="sm-line-name">{p.nombre}</div>
                   <div className="sm-line-meta">
-                    {p.servicio} · $ {p.precio.toLocaleString("es-AR")} c/u
+                    {this.promoDe(p) ? `🔥 Promo ${etiquetaPromo(this.promoDe(p))}` : p.servicio} · $ {p.precio.toLocaleString("es-AR")} c/u
                   </div>
+                  {this.promoDe(p) && faltanParaPromo(p.cantidad, this.promoDe(p)) > 0 && (
+                    <div className="sm-line-falta">
+                      Sumá {faltanParaPromo(p.cantidad, this.promoDe(p))} más para aprovechar la promo
+                    </div>
+                  )}
                 </div>
                 <div className="sm-line-side">
                   <div className="sm-qty-row">
@@ -1261,7 +1279,7 @@ export default class App extends React.Component {
                     </div>
                   </div>
                   <div className="sm-line-sub">
-                    {p.esPromo && this.subtotalItem(p) < p.precio * p.cantidad && (
+                    {this.subtotalItem(p) < p.precio * p.cantidad && (
                       <s className="sm-line-antes">$ {(p.precio * p.cantidad).toLocaleString("es-AR")}</s>
                     )}
                     $ {this.subtotalItem(p).toLocaleString("es-AR", { maximumFractionDigits: 2 })}
@@ -1585,6 +1603,7 @@ renderTotalizadorGlobal = () => {
     window.addEventListener("pointerup", this.reponerAtras, true);
     window.addEventListener("keydown", this.reponerAtras, true);
     if (this.state.cerrando) { this.seguirSaliendo(); return; }
+    if (this.state.comercio) this.cargarPromosComercio(this.state.comercio);
     if (this.state.cargandoLink) this.abrirComercioDelLink();
     else this.sincronizarDireccion();
     // Se anota que ya se mostró: en esta visita se sigue viendo, desde la próxima ya no
@@ -1623,6 +1642,9 @@ renderTotalizadorGlobal = () => {
 
   componentDidUpdate(prev, prevState) {
     const s = this.state;
+    const idAntes = prevState.comercio ? prevState.comercio.id : null;
+    const idAhora = s.comercio ? s.comercio.id : null;
+    if (idAntes !== idAhora) this.cargarPromosComercio(s.comercio);
     if (s.comercio !== prevState.comercio && !s.cargandoLink) this.sincronizarDireccion();
     // Sin comercio no hay modo exclusivo (se volvió a la tienda completa)
     if (!s.comercio && s.modoExclusivo) this.setState({ modoExclusivo: false });
