@@ -142,6 +142,8 @@ export function ProductoCard({ item, carrito, onAgregarUnidad, onQuitarUnidad, r
 // Al tocar la foto se ve en grande.
 export function ProductoFila({ item, carrito, onAgregarUnidad, onQuitarUnidad, resaltar }) {
   const [fotoGrande, setFotoGrande] = React.useState(false);
+  const [zoom, setZoom] = React.useState(false);
+  const cerrarFoto = () => { setFotoGrande(false); setZoom(false); };
   if (!item) return null;
   const keyGlobal = `${item.servicio}_${item.uid}`;
   const itemEnCarrito = (carrito || {})[keyGlobal];
@@ -167,6 +169,14 @@ export function ProductoFila({ item, carrito, onAgregarUnidad, onQuitarUnidad, r
           className={`sm-fila-foto${tieneFoto ? "" : " sm-fila-foto--default"}`}
           loading="lazy"
         />
+        {/* Lupa: indica que la foto se puede agrandar */}
+        {tieneFoto && (
+          <span className="sm-fila-lupa" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
+              <circle cx="10.5" cy="10.5" r="6" /><path d="M15 15l5 5" /><path d="M10.5 8v5M8 10.5h5" />
+            </svg>
+          </span>
+        )}
       </button>
       <div className="sm-fila-txt">
         <h3>{resaltar ? resaltarTexto(item.nombre, resaltar) : item.nombre}</h3>
@@ -185,10 +195,28 @@ export function ProductoFila({ item, carrito, onAgregarUnidad, onQuitarUnidad, r
         </div>
       )}
       {fotoGrande && (
-        <div className="sm-foto-grande" role="dialog" aria-modal="true" onClick={() => setFotoGrande(false)}>
-          <img src={item.foto} alt={item.nombre} />
+        <div className="sm-foto-grande" role="dialog" aria-modal="true" onClick={cerrarFoto}>
+          {/* Tocar la foto acerca o aleja; con la foto acercada se recorre deslizando el dedo */}
+          <div
+            ref={(el) => {
+              // Al acercar, se arranca mirando el centro de la foto
+              if (el && zoom && !el.dataset.centrado) {
+                el.dataset.centrado = "1";
+                requestAnimationFrame(() => {
+                  el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
+                  el.scrollTop = (el.scrollHeight - el.clientHeight) / 2;
+                });
+              }
+              if (el && !zoom) delete el.dataset.centrado;
+            }}
+            className={`sm-foto-marco${zoom ? " sm-foto-marco--zoom" : ""}`}
+            onClick={(e) => { e.stopPropagation(); setZoom((z) => !z); }}
+          >
+            <img src={item.foto} alt={item.nombre} />
+          </div>
           <span>{item.nombre} · $ {item.precio}</span>
-          <button type="button" aria-label="Cerrar">✕</button>
+          <small className="sm-foto-ayuda">{zoom ? "Tocá la foto para alejar" : "Tocá la foto para acercar"}</small>
+          <button type="button" aria-label="Cerrar" onClick={(e) => { e.stopPropagation(); cerrarFoto(); }}>✕</button>
         </div>
       )}
     </article>
@@ -199,7 +227,9 @@ export const CSS_FILA = `
 .sm-lista { display: flex; flex-direction: column; gap: 8px; padding-top: 6px; }
 .sm-fila { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 12px; padding: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
 .sm-fila--sel { box-shadow: 0 0 0 2.5px var(--hoja); }
-.sm-fila-fotobtn { border: 0; padding: 0; background: none; flex: none; cursor: pointer; line-height: 0; }
+.sm-fila-fotobtn { position: relative; border: 0; padding: 0; background: none; flex: none; cursor: pointer; line-height: 0; }
+.sm-fila-lupa { position: absolute; right: -4px; bottom: -4px; width: 26px; height: 26px; border-radius: 50%; background: var(--hoja); color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 4px rgba(0,0,0,.3); border: 2px solid #fff; }
+.sm-fila-lupa svg { width: 15px; height: 15px; }
 .sm-fila-foto { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; display: block; background: #f2f5f3; }
 .sm-fila-foto--default { object-fit: contain; padding: 10px; box-sizing: border-box; }
 .sm-fila-txt { flex: 1; min-width: 0; }
@@ -211,7 +241,11 @@ export const CSS_FILA = `
 .sm-fila-qty .sm-qty-btn { width: 36px; height: 40px; }
 .sm-fila-cant { min-width: 22px; text-align: center; font-weight: 800; font-size: 16px; color: var(--hoja-oscuro); }
 .sm-foto-grande { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.85); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; }
-.sm-foto-grande img { max-width: 100%; max-height: 75vh; border-radius: 12px; object-fit: contain; }
+.sm-foto-marco { max-width: 100%; max-height: 72vh; overflow: hidden; border-radius: 12px; cursor: zoom-in; -webkit-overflow-scrolling: touch; }
+.sm-foto-marco img { display: block; max-width: 100%; max-height: 72vh; object-fit: contain; }
+.sm-foto-marco--zoom { width: 100%; height: 72vh; overflow: auto; cursor: zoom-out; background: #000; }
+.sm-foto-marco--zoom img { max-width: none; max-height: none; width: 250%; height: auto; }
+.sm-foto-ayuda { color: #ddd; font-size: 13px; }
 .sm-foto-grande span { color: #fff; font-weight: 700; font-size: 16px; text-align: center; }
 .sm-foto-grande button { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #fff; font-size: 18px; font-weight: 700; cursor: pointer; }
 `;
